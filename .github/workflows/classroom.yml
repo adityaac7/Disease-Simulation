@@ -1,0 +1,102 @@
+name: Autograding Tests
+'on':
+- push
+- repository_dispatch
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  run-autograding-tests:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-classroom[bot]'
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: README.md exists
+      id: readme-md-exists
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: README.md exists
+        setup-command: ''
+        command: "[ -f README.md ]"
+        timeout: 10
+        max-score: 1
+    - name: ".gitignore exists"
+      id: gitignore-exists
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: ".gitignore exists"
+        setup-command: ''
+        command: "[ -f .gitignore ]"
+        timeout: 10
+        max-score: 2
+    - name: docs folder exists
+      id: docs-folder-exists
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: docs folder exists
+        setup-command: ''
+        command: "[ -d docs ]"
+        timeout: 10
+        max-score: 4
+    - name: At least one pdf in docs
+      id: at-least-one-pdf-in-docs
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: At least one pdf in docs
+        setup-command: ''
+        command: "[ -d docs ] && [ $(ls -U docs | grep -c .pdf) -ge 1 ]"
+        timeout: 10
+        max-score: 8
+    - name: src folder exists
+      id: src-folder-exists
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: src folder exists
+        setup-command: ''
+        command: "[ -d src ]"
+        timeout: 10
+        max-score: 16
+    - name: At least 1 java file in src (not necessarily correctly in a package)
+      id: at-least-1-java-file-in-src-not-necessarily-correctly-in-a-package
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: At least 1 java file in src (not necessarily correctly in a package)
+        setup-command: ''
+        command: "[ -d src ] && [ $(ls -UR src | grep -c .java) -ge 1 ]"
+        timeout: 10
+        max-score: 32
+    - name: Java files in packages in src
+      id: java-files-in-packages-in-src
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: Java files in packages in src
+        setup-command: ''
+        command: "[ -d src ] && [ $(ls -U src | grep -c .java) -eq 0 ] && [ $(ls -UR
+          src/* | grep -c .java) -ge 1 ]"
+        timeout: 10
+        max-score: 64
+    - name: No common generated files in the repo
+      id: no-common-generated-files-in-the-repo
+      uses: classroom-resources/autograding-command-grader@v1
+      with:
+        test-name: No common generated files in the repo
+        setup-command: ''
+        command: "[ ! -e .idea ] && [ ! -e out ] && [ $(ls -UAR | grep -c -e \\\\.iml
+          -e \\\\.class -e \\\\.DS_Store -e META-INF) -eq 0 ]"
+        timeout: 10
+        max-score: 128
+    - name: Autograding Reporter
+      uses: classroom-resources/autograding-grading-reporter@v1
+      env:
+        README-MD-EXISTS_RESULTS: "${{steps.readme-md-exists.outputs.result}}"
+        GITIGNORE-EXISTS_RESULTS: "${{steps.gitignore-exists.outputs.result}}"
+        DOCS-FOLDER-EXISTS_RESULTS: "${{steps.docs-folder-exists.outputs.result}}"
+        AT-LEAST-ONE-PDF-IN-DOCS_RESULTS: "${{steps.at-least-one-pdf-in-docs.outputs.result}}"
+        SRC-FOLDER-EXISTS_RESULTS: "${{steps.src-folder-exists.outputs.result}}"
+        AT-LEAST-1-JAVA-FILE-IN-SRC-NOT-NECESSARILY-CORRECTLY-IN-A-PACKAGE_RESULTS: "${{steps.at-least-1-java-file-in-src-not-necessarily-correctly-in-a-package.outputs.result}}"
+        JAVA-FILES-IN-PACKAGES-IN-SRC_RESULTS: "${{steps.java-files-in-packages-in-src.outputs.result}}"
+        NO-COMMON-GENERATED-FILES-IN-THE-REPO_RESULTS: "${{steps.no-common-generated-files-in-the-repo.outputs.result}}"
+      with:
+        runners: readme-md-exists,gitignore-exists,docs-folder-exists,at-least-one-pdf-in-docs,src-folder-exists,at-least-1-java-file-in-src-not-necessarily-correctly-in-a-package,java-files-in-packages-in-src,no-common-generated-files-in-the-repo
