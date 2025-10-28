@@ -1,5 +1,5 @@
 # Disease Simulation Project Template
-
+edited
 Inside your project you should have the following structure:
 ## At the top level:
 ### README.md
