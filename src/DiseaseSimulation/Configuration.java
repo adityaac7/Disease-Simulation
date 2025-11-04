@@ -11,4 +11,14 @@ public class Configuration {
     public int sicknessTime = 10;
     public double recoveryProbability = 0.95;
 
+    // Agent Population and Placement
+    public enum PlacementStrategy { GRID, SQUAREGRID, RANDOM, RANDOMGRID }
+    public PlacementStrategy placementStrategy = PlacementStrategy.RANDOM;
+    public int agentCount = 100;
+    public int gridRows = 10;
+    public int gridCols = 10;
+
+    // Initial States
+    public int initialSick = 1;
+    public int initialImmune = 0;
 }
