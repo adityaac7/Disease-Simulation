@@ -48,4 +48,39 @@ public class SimulationEngine {
         }
         logEvent("Initialization complete.");
     }
+    private List<double[]> generatePositions() {
+        List<double[]> positions = new ArrayList<>();
+        switch (config.placementStrategy) {
+            case GRID:
+                for (int r = 0; r < config.gridRows; r++) {
+                    for (int c = 0; c < config.gridCols; c++) {
+                        positions.add(new double[]{(c + 1.0) * config.width / (config.gridCols + 1.0), (r + 1.0) * config.height / (config.gridRows + 1.0)});
+                    }
+                }
+                break;
+            case SQUAREGRID:
+                int side = (int) Math.ceil(Math.sqrt(config.agentCount));
+                for (int i = 0; i < config.agentCount; i++) {
+                    positions.add(new double[]{(i % side + 1.0) * config.width / (side + 1.0), (i / side + 1.0) * config.height / (side + 1.0)});
+                }
+                break;
+            case RANDOMGRID:
+                List<double[]> gridPoints = new ArrayList<>();
+                for (int r = 0; r < config.gridRows; r++) {
+                    for (int c = 0; c < config.gridCols; c++) {
+                        gridPoints.add(new double[]{(c + 0.5) * config.width / config.gridCols, (r + 0.5) * config.height / config.gridRows});
+                    }
+                }
+                Collections.shuffle(gridPoints);
+                positions.addAll(gridPoints.subList(0, Math.min(config.agentCount, gridPoints.size())));
+                break;
+            case RANDOM:
+            default:
+                for (int i = 0; i < config.agentCount; i++) {
+                    positions.add(new double[]{random.nextDouble() * config.width, random.nextDouble() * config.height});
+                }
+                break;
+        }
+        return positions;
+    }
 }
