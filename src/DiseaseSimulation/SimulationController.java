@@ -4,13 +4,14 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.XYChart;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.Slider;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.*;
 import javafx.scene.image.Image;
+import javafx.scene.input.MouseEvent;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Map;
 
 public class SimulationController {
@@ -71,6 +72,48 @@ public class SimulationController {
         pauseButton.setDisable(true);
         rerunButton.setDisable(true);
         exportButton.setDisable(true);
+    }
+    private void onCanvasClick(MouseEvent event) {
+        if (simulationEngine == null) return;
+        Agent closestAgent = null;
+        double minDistance = Double.MAX_VALUE;
+        for (Agent agent : simulationEngine.getAgents()) {
+            double dist = Math.hypot(agent.getX() - event.getX(), agent.getY() - event.getY());
+            if (dist < minDistance && dist < 10) {
+                minDistance = dist;
+                closestAgent = agent;
+            }
+        }
+        if (closestAgent != null) {
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("Agent Details");
+            alert.setHeaderText("Agent #" + closestAgent.getId());
+            alert.setContentText(closestAgent.getDetailedInfo());
+            alert.showAndWait();
+        }
+    }
+
+    private void onLoadButtonPress() {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Open Configuration File");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Text Files", "*.txt"));
+        File file = fc.showOpenDialog(mainStage);
+        if (file != null) {
+            try {
+                config = ConfigParser.parse(file);
+                simulationEngine = new SimulationEngine(config, this::logMessage);
+                simulationEngine.initialize();
+                runButton.setDisable(false);
+                logTextArea.clear();
+                statsTextArea.clear();
+                clearChart();
+                exportData = new StringBuilder("Time,Vulnerable,Exposed,Sick,Immune,Dead\n");
+                logMessage("Configuration loaded. Ready to run.");
+                draw();
+            } catch (IOException e) {
+                logMessage("Error: " + e.getMessage());
+            }
+        }
     }
 }
 
