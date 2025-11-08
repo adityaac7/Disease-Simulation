@@ -17,6 +17,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -238,7 +239,7 @@ public class SimulationController {
 
         gc.clearRect(0, 0, simulationCanvas.getWidth(), simulationCanvas.getHeight());
 
-        // Define the size you want for the icons on the canvas
+        // Define the size for the icons on the canvas
         double iconSize = 16.0;
 
         for (Agent agent : simulationEngine.getAgents()) {
@@ -254,6 +255,72 @@ public class SimulationController {
                 gc.fillOval(agent.getX() - 4, agent.getY() - 4, 8, 8); // A circle of 8x8 pixels
             }
         }
+    }
+    /**
+     * Loads the agent icon images from the resources folder into a map for fast access.
+     */
+    private void loadAgentIcons() {
+        agentIcons = new EnumMap<>(State.class); // Use EnumMap for performance with enum keys
+        try {
+            // The path starts with a "/" which means "from the root of the classpath".
+            agentIcons.put(State.VULNERABLE, new Image(getClass().getResourceAsStream("/vulnerable.png")));
+            agentIcons.put(State.EXPOSED,    new Image(getClass().getResourceAsStream("/exposed.png")));
+            agentIcons.put(State.SICK,       new Image(getClass().getResourceAsStream("/sick.png")));
+            agentIcons.put(State.IMMUNE,     new Image(getClass().getResourceAsStream("/immune.png")));
+            agentIcons.put(State.DEAD,       new Image(getClass().getResourceAsStream("/dead.png")));
+
+            // Check if any image failed to load (returns null)
+            if (agentIcons.containsValue(null)) {
+                throw new NullPointerException("One or more icon files could not be found in resources/icons/");
+            }
+
+            iconsLoadedSuccessfully = true;
+            logMessage("Agent icons loaded successfully.");
+
+        } catch (Exception e) {
+            logMessage("ERROR: Could not load agent icons. Check resource paths. Reverting to colored circles.");
+            // Print the error to the console for debugging
+            e.printStackTrace();
+            iconsLoadedSuccessfully = false;
+        }
+    }
+
+    private void setupChart() {
+        vulnerableSeries = new XYChart.Series<>(); vulnerableSeries.setName("Vulnerable");
+        exposedSeries = new XYChart.Series<>(); exposedSeries.setName("Exposed");
+        sickSeries = new XYChart.Series<>(); sickSeries.setName("Sick");
+        immuneSeries = new XYChart.Series<>(); immuneSeries.setName("Immune");
+        deadSeries = new XYChart.Series<>(); deadSeries.setName("Dead");
+        populationChart.setAnimated(false);
+        populationChart.getData().addAll(vulnerableSeries, exposedSeries, sickSeries, immuneSeries, deadSeries);
+    }
+
+    private void clearChart() {
+        vulnerableSeries.getData().clear();
+        exposedSeries.getData().clear();
+        sickSeries.getData().clear();
+        immuneSeries.getData().clear();
+        deadSeries.getData().clear();
+    }
+
+    private void updateChart() {
+        if (simulationEngine == null) return;
+        Map<State, Long> counts = simulationEngine.getAgents().stream().collect(Collectors.groupingBy(Agent::getCurrentState, Collectors.counting()));
+        Arrays.stream(State.values()).forEach(state -> counts.putIfAbsent(state, 0L));
+        double elapsedTime = (System.currentTimeMillis() - startTime) / 1000.0;
+
+        Platform.runLater(() -> {
+            vulnerableSeries.getData().add(new XYChart.Data<>(elapsedTime, counts.get(State.VULNERABLE)));
+            exposedSeries.getData().add(new XYChart.Data<>(elapsedTime, counts.get(State.EXPOSED)));
+            sickSeries.getData().add(new XYChart.Data<>(elapsedTime, counts.get(State.SICK)));
+            immuneSeries.getData().add(new XYChart.Data<>(elapsedTime, counts.get(State.IMMUNE)));
+            deadSeries.getData().add(new XYChart.Data<>(elapsedTime, counts.get(State.DEAD)));
+        });
+        exportData.append(String.format("%.2f,%d,%d,%d,%d,%d\n", elapsedTime, counts.get(State.VULNERABLE), counts.get(State.EXPOSED), counts.get(State.SICK), counts.get(State.IMMUNE), counts.get(State.DEAD)));
+    }
+
+    public void shutdown() {
+        if (simulationEngine != null) simulationEngine.stop();
     }
 
 }
