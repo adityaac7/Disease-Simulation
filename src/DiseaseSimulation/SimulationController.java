@@ -31,4 +31,46 @@ public class SimulationController {
     private StringBuilder exportData;
     private Map<State, Image> agentIcons;
     private boolean iconsLoadedSuccessfully = false;
+
+    /**
+     * Initializes the controller by linking all JavaFX UI components and setting up event handlers.
+     * This method is called once by MainApp.
+     */
+    public void setUIComponents(Stage stage, Canvas canvas, Button load, Button run, Button stop, Button pause, Button rerun, Button export, Slider speed, Label speedLbl, TextArea log, TextArea stats, LineChart<Number, Number> chart) {
+        this.mainStage = stage;
+        this.simulationCanvas = canvas;
+        this.loadButton = load;
+        this.runButton = run;
+        this.stopButton = stop;
+        this.pauseButton = pause;
+        this.rerunButton = rerun;
+        this.exportButton = export;
+        this.speedSlider = speed;
+        this.speedLabel = speedLbl;
+        this.logTextArea = log;
+        this.statsTextArea = stats;
+        this.populationChart = chart;
+
+        this.gc = simulationCanvas.getGraphicsContext2D();
+        loadAgentIcons();
+        setupChart();
+
+        // Set up event handlers
+        simulationCanvas.setOnMouseClicked(this::onCanvasClick);
+        loadButton.setOnAction(e -> onLoadButtonPress());
+        runButton.setOnAction(e -> onRunButtonPress());
+        stopButton.setOnAction(e -> onStopButtonPress());
+        pauseButton.setOnAction(e -> onPauseButtonPress());
+        rerunButton.setOnAction(e -> onRerunButtonPress());
+        exportButton.setOnAction(e -> onExportButtonPress());
+        speedSlider.valueProperty().addListener((obs, o, n) -> onSpeedChanged(n.doubleValue()));
+
+        // Initial state of buttons
+        runButton.setDisable(true);
+        stopButton.setDisable(true);
+        pauseButton.setDisable(true);
+        rerunButton.setDisable(true);
+        exportButton.setDisable(true);
+    }
 }
+
