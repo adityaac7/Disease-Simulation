@@ -106,4 +106,27 @@ public class SimulationEngine {
         }
         logEvent("Simulation stopped.");
     }
+    public SimulationStatistics getStatistics() {
+        int totalInfections = 0, totalDeaths = 0, totalRecoveries = 0, currentSick = 0;
+        for (Agent agent : agents) {
+            State state = agent.getCurrentState();
+            if (state != State.VULNERABLE) totalInfections++;
+            if (state == State.SICK) currentSick++;
+            else if (state == State.DEAD) totalDeaths++;
+            else if (state == State.IMMUNE) totalRecoveries++;
+        }
+        if (currentSick > peakSickCount) {
+            peakSickCount = currentSick;
+            peakSickTime = System.currentTimeMillis() - simulationStartTime;
+        }
+        return new SimulationStatistics(totalInfections, totalDeaths, totalRecoveries, peakSickCount, peakSickTime / 1000.0, agents.size());
+    }
+    public void pause() { paused = true; logEvent("Simulation paused."); }
+    public void resume() { paused = false; logEvent("Simulation resumed."); }
+    public boolean isPaused() { return paused; }
+    public void setSpeedMultiplier(double multiplier) { this.speedMultiplier = multiplier; }
+    public double getSpeedMultiplier() { return speedMultiplier; }
+    public void logEvent(String event) { logger.accept(event); }
+    public List<Agent> getAgents() { return agents; }
+    public Configuration getConfig() { return config; }
 }
