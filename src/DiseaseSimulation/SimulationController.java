@@ -115,5 +115,29 @@ public class SimulationController {
             }
         }
     }
+    private void onRunButtonPress() {
+        simulationEngine.start();
+        animationTimer.start();
+        startTime = System.currentTimeMillis();
+        runButton.setDisable(true);
+        loadButton.setDisable(true);
+        stopButton.setDisable(false);
+        pauseButton.setDisable(false);
+        pauseButton.setText("Pause");
+        rerunButton.setDisable(true);
+        exportButton.setDisable(true);
+    }
+
+    private void onStopButtonPress() {
+        if (simulationEngine != null) simulationEngine.stop();
+        animationTimer.stop();
+        stopButton.setDisable(true);
+        pauseButton.setDisable(true);
+        loadButton.setDisable(false);
+        rerunButton.setDisable(false);
+        exportButton.setDisable(false);
+        updateStatisticsPanel();
+    }
+
 }
 
