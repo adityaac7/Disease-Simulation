@@ -1,5 +1,7 @@
 package DiseaseSimulation;
 
+import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.chart.LineChart;
@@ -14,7 +16,9 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.Arrays;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class SimulationController {
     private Stage mainStage;
@@ -180,6 +184,46 @@ public class SimulationController {
             }
         }
     }
+
+    private void updateStatisticsPanel() {
+        if (simulationEngine == null) return;
+        SimulationStatistics stats = simulationEngine.getStatistics();
+        double elapsedTime = (startTime > 0) ? (System.currentTimeMillis() - startTime) / 1000.0 : 0;
+        Map<State, Long> counts = simulationEngine.getAgents().stream().collect(Collectors.groupingBy(Agent::getCurrentState, Collectors.counting()));
+        Arrays.stream(State.values()).forEach(state -> counts.putIfAbsent(state, 0L));
+
+        String statsText = String.format(
+                "Elapsed Time: %.1f s\n\n" +
+                        "--- Current Population ---\n" +
+                        "Vulnerable: %d\nExposed: %d\nSick: %d\nImmune: %d\nDead: %d\n\n" +
+                        "--- Overall Statistics ---\n" +
+                        "Total Infections: %d (%.1f%%)\n" +
+                        "Peak Sick Count: %d (at %.1fs)\n" +
+                        "Case Fatality Rate: %.2f%%",
+                elapsedTime,
+                counts.get(State.VULNERABLE), counts.get(State.EXPOSED), counts.get(State.SICK), counts.get(State.IMMUNE), counts.get(State.DEAD),
+                stats.totalInfections, stats.getInfectionRate(),
+                stats.peakSickCount, stats.peakSickTime,
+                stats.getFatalityRate()
+        );
+        Platform.runLater(() -> statsTextArea.setText(statsText));
+    }
+
+    private final AnimationTimer animationTimer = new AnimationTimer() {
+        private long lastChartUpdateTime = 0, lastStatsUpdateTime = 0;
+        @Override
+        public void handle(long now) {
+            draw();
+            if (now - lastChartUpdateTime >= 250_000_000) { // 4 Hz
+                updateChart();
+                lastChartUpdateTime = now;
+            }
+            if (now - lastStatsUpdateTime >= 500_000_000) { // 2 Hz
+                updateStatisticsPanel();
+                lastStatsUpdateTime = now;
+            }
+        }
+    };
 
 }
 
