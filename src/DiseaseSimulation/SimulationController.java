@@ -225,5 +225,36 @@ public class SimulationController {
         }
     };
 
+    private void onSpeedChanged(double value) {
+        if (simulationEngine != null) simulationEngine.setSpeedMultiplier(value);
+        speedLabel.setText(String.format("Speed: %.1fx", value));
+    }
+
+    private void logMessage(String message) {
+        Platform.runLater(() -> logTextArea.appendText(message + "\n"));
+    }
+    public void draw() {
+        if (simulationEngine == null || gc == null) return;
+
+        gc.clearRect(0, 0, simulationCanvas.getWidth(), simulationCanvas.getHeight());
+
+        // Define the size you want for the icons on the canvas
+        double iconSize = 16.0;
+
+        for (Agent agent : simulationEngine.getAgents()) {
+            // If icons were loaded successfully, draw the image
+            if (iconsLoadedSuccessfully) {
+                Image icon = agentIcons.get(agent.getCurrentState());
+                // Draw the image centered on the agent's (x, y) coordinates
+                gc.drawImage(icon, agent.getX() - iconSize / 2, agent.getY() - iconSize / 2, iconSize, iconSize);
+            }
+            // --- Fallback: If icons failed to load, draw the old colored circles ---
+            else {
+                gc.setFill(agent.getCurrentState().color);
+                gc.fillOval(agent.getX() - 4, agent.getY() - 4, 8, 8); // A circle of 8x8 pixels
+            }
+        }
+    }
+
 }
 
