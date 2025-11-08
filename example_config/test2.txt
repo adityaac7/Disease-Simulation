@@ -1,6 +1,6 @@
 incubation 2
 sickness 9
-recover 0.95
+recover 0.70
 dimensions 150 250
 random 100
 initialsick 3
