@@ -16,4 +16,11 @@ public class SimulationStatistics {
         this.peakSickTime = peakSickTime;
         this.totalPopulation = totalPopulation;
     }
+    public double getInfectionRate() {
+        return totalPopulation > 0 ? (double) totalInfections / totalPopulation * 100 : 0;
+    }
+
+    public double getFatalityRate() {
+        return totalInfections > 0 ? (double) totalDeaths / totalInfections * 100 : 0;
+    }
 }
