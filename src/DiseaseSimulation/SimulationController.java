@@ -11,7 +11,9 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
 import java.io.File;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.Map;
 
 public class SimulationController {
@@ -137,6 +139,46 @@ public class SimulationController {
         rerunButton.setDisable(false);
         exportButton.setDisable(false);
         updateStatisticsPanel();
+    }
+    private void onPauseButtonPress() {
+        if (simulationEngine == null) return;
+        if (simulationEngine.isPaused()) {
+            simulationEngine.resume();
+            pauseButton.setText("Pause");
+            animationTimer.start();
+        } else {
+            simulationEngine.pause();
+            pauseButton.setText("Resume");
+            animationTimer.stop();
+        }
+    }
+
+    private void onRerunButtonPress() {
+        logTextArea.clear();
+        statsTextArea.clear();
+        clearChart();
+        simulationEngine.initialize();
+        onRunButtonPress();
+    }
+
+    private void onExportButtonPress() {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Save Simulation Data");
+        fc.setInitialFileName("simulation_data.csv");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("CSV Files", "*.csv"));
+        File file = fc.showSaveDialog(mainStage);
+        if (file != null) {
+            try (PrintWriter writer = new PrintWriter(new FileWriter(file))) {
+                writer.print(exportData.toString());
+                logMessage("Data exported to " + file.getName());
+                Alert alert = new Alert(Alert.AlertType.INFORMATION, "Simulation data exported to:\n" + file.getAbsolutePath());
+                alert.setTitle("Export Successful");
+                alert.setHeaderText(null);
+                alert.showAndWait();
+            } catch (IOException e) {
+                logMessage("Error exporting data: " + e.getMessage());
+            }
+        }
     }
 
 }
