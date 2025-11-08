@@ -71,5 +71,43 @@ public class Agent implements Runnable {
         }
     }
 
+    private void performAction() {
+        if (currentState == State.SICK) {
+            for (Agent other : simulation.getAgents()) {
+                if (this != other && other.getCurrentState() == State.VULNERABLE) {
+                    if (Math.hypot(this.x - other.x, this.y - other.y) <= config.exposureDistance) {
+                        if (other.messageQueue.isEmpty()) {
+                            other.sendMessage(new ExposureMessage());
+                            infectedCount++;
+                        }
+                    }
+                }
+            }
+        }
+    }
 
+    private void moveAgent() {
+        double angle = random.nextDouble() * 2 * Math.PI;
+        x = Math.max(0, Math.min(config.width, x + Math.cos(angle) * config.moveDistance));
+        y = Math.max(0, Math.min(config.height, y + Math.sin(angle) * config.moveDistance));
+    }
+
+    public void sendMessage(Message message) { messageQueue.offer(message); }
+    public int getId() { return id; }
+    public State getCurrentState() { return currentState; }
+    public double getX() { return x; }
+    public double getY() { return y; }
+
+    public String getDetailedInfo() {
+        StringBuilder info = new StringBuilder();
+        info.append("Agent ID: ").append(id).append("\n");
+        info.append("State: ").append(currentState).append("\n");
+        info.append("Position: (").append(String.format("%.1f", x)).append(", ").append(String.format("%.1f", y)).append(")\n");
+        if (timeOfExposure > 0) info.append("Exposed at: ").append(timeOfExposure).append("\n");
+        if (timeBecameSick > 0) info.append("Became sick at: ").append(timeBecameSick).append("\n");
+        if (timeOfRecovery > 0) info.append("Recovered at: ").append(timeOfRecovery).append("\n");
+        if (timeOfDeath > 0) info.append("Died at: ").append(timeOfDeath).append("\n");
+        if (currentState == State.SICK) info.append("Infected Others: ").append(infectedCount).append("\n");
+        return info.toString();
+    }
 }
