@@ -41,7 +41,28 @@ public class Agent implements Runnable {
         }
     }
 
-    public void run() {}
+    @Override
+    public void run() {
+        try {
+        while (currentState != State.DEAD && !Thread.currentThread().isInterrupted()) {
+            while (simulation.isPaused()) {
+                Thread.sleep(100);
+            }
+
+            Message message = messageQueue.poll(10, TimeUnit.MILLISECONDS);
+            if (message != null) handleMessage(message);
+
+            updateStateByTime();
+            performAction();
+            if (config.movementEnabled) moveAgent();
+
+            long sleepTime = (long) (config.moveDelay / simulation.getSpeedMultiplier());
+            Thread.sleep(Math.max(1, sleepTime));
+        }
+        } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        }
+    }
 
     private void handleMessage(Message message) {
         if (message instanceof ExposureMessage && currentState == State.VULNERABLE) {
