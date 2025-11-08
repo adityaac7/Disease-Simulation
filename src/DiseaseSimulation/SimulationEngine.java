@@ -83,4 +83,27 @@ public class SimulationEngine {
         }
         return positions;
     }
+    public void start() {
+        logEvent("Starting simulation...");
+        simulationStartTime = System.currentTimeMillis();
+        paused = false;
+        agentExecutor = Executors.newVirtualThreadPerTaskExecutor();
+        agents.forEach(agentExecutor::submit);
+        agentExecutor.shutdown();
+    }
+
+    public void stop() {
+        logEvent("Stopping simulation...");
+        if (agentExecutor != null) {
+            agentExecutor.shutdownNow();
+            try {
+                if (!agentExecutor.awaitTermination(2, TimeUnit.SECONDS)) {
+                    logEvent("Warning: Some threads did not terminate gracefully.");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        logEvent("Simulation stopped.");
+    }
 }
