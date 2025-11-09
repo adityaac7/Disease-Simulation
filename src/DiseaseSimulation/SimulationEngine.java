@@ -129,4 +129,7 @@ public class SimulationEngine {
     public void logEvent(String event) { logger.accept(event); }
     public List<Agent> getAgents() { return agents; }
     public Configuration getConfig() { return config; }
+    public long getSimulationStartTime() {
+        return simulationStartTime;
+    }
 }

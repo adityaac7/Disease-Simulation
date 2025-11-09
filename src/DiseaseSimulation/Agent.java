@@ -37,7 +37,7 @@ public class Agent implements Runnable {
     public void setInitialState(State state) {
         this.currentState = state;
         if (state == State.SICK) {
-            this.timeBecameSick = System.currentTimeMillis();
+            this.timeBecameSick = simulation.getSimulationStartTime();
         }
     }
 

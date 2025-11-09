@@ -176,7 +176,8 @@ public class SimulationController {
             try (PrintWriter writer = new PrintWriter(new FileWriter(file))) {
                 writer.print(exportData.toString());
                 logMessage("Data exported to " + file.getName());
-                Alert alert = new Alert(Alert.AlertType.INFORMATION, "Simulation data exported to:\n" + file.getAbsolutePath());
+                Alert alert = new Alert(Alert.AlertType.INFORMATION,
+                        "Simulation data exported to:\n" + file.getAbsolutePath());
                 alert.setTitle("Export Successful");
                 alert.setHeaderText(null);
                 alert.showAndWait();
@@ -190,7 +191,8 @@ public class SimulationController {
         if (simulationEngine == null) return;
         SimulationStatistics stats = simulationEngine.getStatistics();
         double elapsedTime = (startTime > 0) ? (System.currentTimeMillis() - startTime) / 1000.0 : 0;
-        Map<State, Long> counts = simulationEngine.getAgents().stream().collect(Collectors.groupingBy(Agent::getCurrentState, Collectors.counting()));
+        Map<State, Long> counts = simulationEngine.getAgents().stream().collect(Collectors.
+                groupingBy(Agent::getCurrentState, Collectors.counting()));
         Arrays.stream(State.values()).forEach(state -> counts.putIfAbsent(state, 0L));
 
         String statsText = String.format(
@@ -202,7 +204,8 @@ public class SimulationController {
                         "Peak Sick Count: %d (at %.1fs)\n" +
                         "Case Fatality Rate: %.2f%%",
                 elapsedTime,
-                counts.get(State.VULNERABLE), counts.get(State.EXPOSED), counts.get(State.SICK), counts.get(State.IMMUNE), counts.get(State.DEAD),
+                counts.get(State.VULNERABLE), counts.get(State.EXPOSED), counts.get(State.SICK),
+                counts.get(State.IMMUNE), counts.get(State.DEAD),
                 stats.totalInfections, stats.getInfectionRate(),
                 stats.peakSickCount, stats.peakSickTime,
                 stats.getFatalityRate()
@@ -246,13 +249,29 @@ public class SimulationController {
             // If icons were loaded successfully, draw the image
             if (iconsLoadedSuccessfully) {
                 Image icon = agentIcons.get(agent.getCurrentState());
-                // Draw the image centered on the agent's (x, y) coordinates
-                gc.drawImage(icon, agent.getX() - iconSize / 2, agent.getY() - iconSize / 2, iconSize, iconSize);
+                // Calculate scaling factors
+                double scaleX = simulationCanvas.getWidth() / config.width;
+                double scaleY = simulationCanvas.getHeight() / config.height;
+
+                // Calculate scaled position
+                double drawX = agent.getX() * scaleX;
+                double drawY = agent.getY() * scaleY;
+
+                // Draw the image centered on the scaled (x, y) coordinates
+                gc.drawImage(icon, drawX - iconSize / 2, drawY - iconSize / 2, iconSize, iconSize);
             }
             // --- Fallback: If icons failed to load, draw the old colored circles ---
             else {
+                // Calculate scaling factors
+                double scaleX = simulationCanvas.getWidth() / config.width;
+                double scaleY = simulationCanvas.getHeight() / config.height;
+
+                // Calculate scaled position
+                double drawX = agent.getX() * scaleX;
+                double drawY = agent.getY() * scaleY;
+
                 gc.setFill(agent.getCurrentState().color);
-                gc.fillOval(agent.getX() - 4, agent.getY() - 4, 8, 8); // A circle of 8x8 pixels
+                gc.fillOval(drawX - 4, drawY - 4, 8, 8);
             }
         }
     }
@@ -305,7 +324,8 @@ public class SimulationController {
 
     private void updateChart() {
         if (simulationEngine == null) return;
-        Map<State, Long> counts = simulationEngine.getAgents().stream().collect(Collectors.groupingBy(Agent::getCurrentState, Collectors.counting()));
+        Map<State, Long> counts = simulationEngine.getAgents().stream().collect(Collectors.
+                groupingBy(Agent::getCurrentState, Collectors.counting()));
         Arrays.stream(State.values()).forEach(state -> counts.putIfAbsent(state, 0L));
         double elapsedTime = (System.currentTimeMillis() - startTime) / 1000.0;
 
@@ -316,7 +336,8 @@ public class SimulationController {
             immuneSeries.getData().add(new XYChart.Data<>(elapsedTime, counts.get(State.IMMUNE)));
             deadSeries.getData().add(new XYChart.Data<>(elapsedTime, counts.get(State.DEAD)));
         });
-        exportData.append(String.format("%.2f,%d,%d,%d,%d,%d\n", elapsedTime, counts.get(State.VULNERABLE), counts.get(State.EXPOSED), counts.get(State.SICK), counts.get(State.IMMUNE), counts.get(State.DEAD)));
+        exportData.append(String.format("%.2f,%d,%d,%d,%d,%d\n", elapsedTime, counts.get(State.VULNERABLE),
+                counts.get(State.EXPOSED), counts.get(State.SICK), counts.get(State.IMMUNE), counts.get(State.DEAD)));
     }
 
     public void shutdown() {

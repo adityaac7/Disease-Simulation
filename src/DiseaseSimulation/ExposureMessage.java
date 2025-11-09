@@ -1,5 +1,4 @@
-// File: ExposureMessage.java
-
+package DiseaseSimulation;
 /**
  * A specific message sent from a SICK agent to a VULNERABLE one
  * to notify it of exposure to the disease.
