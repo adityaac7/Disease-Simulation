@@ -18,6 +18,7 @@ public class Agent implements Runnable {
     private volatile double x, y;
 
     private final BlockingQueue<Message> messageQueue = new LinkedBlockingQueue<>();
+    private volatile boolean shouldStop = false;
 
     private long timeOfExposure = -1;
     private long timeBecameSick = -1;
@@ -40,30 +41,53 @@ public class Agent implements Runnable {
             this.timeBecameSick = simulation.getSimulationStartTime();
         }
     }
+    /**
+     * Request the agent to stop (graceful shutdown)
+     */
+    public void requestStop() {
+        shouldStop = true;
+    }
 
     @Override
     public void run() {
         try {
-        while (currentState != State.DEAD && !Thread.currentThread().isInterrupted()) {
-            while (simulation.isPaused()) {
-                Thread.sleep(100);
+            while (!shouldStop && getCurrentState() != State.DEAD && !Thread.currentThread().isInterrupted()) {
+                // Wait if paused
+                while (simulation.isPaused() && !shouldStop) {
+                    Thread.sleep(100);
+                }
+
+                if (shouldStop) break;
+
+                // Process one message if available (non-blocking poll with timeout)
+                Message message = messageQueue.poll(10, TimeUnit.MILLISECONDS);
+                if (message != null) {
+                    handleMessage(message);
+                }
+
+                updateStateByTime();
+                performAction();
+
+                if (config.movementEnabled) {
+                    moveAgent();
+                }
+
+                // Calculate sleep time with speed multiplier
+                double preciseSleepTime = config.moveDelay / simulation.getSpeedMultiplier();
+                long sleepTime = (long) Math.max(0.0, preciseSleepTime);
+
+                if (sleepTime > 0) {
+                    Thread.sleep(sleepTime);
+                } else {
+                    // Yield to prevent CPU spinning at very high speeds
+                    Thread.yield();
+                }
             }
-
-            Message message = messageQueue.poll(10, TimeUnit.MILLISECONDS);
-            if (message != null) handleMessage(message);
-
-            updateStateByTime();
-            performAction();
-            if (config.movementEnabled) moveAgent();
-
-            double preciseSleepTime = config.moveDelay / simulation.getSpeedMultiplier();
-            long sleepTime = (long) Math.max(1.0, preciseSleepTime);
-            Thread.sleep(sleepTime);
-        }
         } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
+            Thread.currentThread().interrupt();
         }
     }
+
 
     private void handleMessage(Message message) {
         if (message instanceof ExposureMessage && currentState == State.VULNERABLE) {
