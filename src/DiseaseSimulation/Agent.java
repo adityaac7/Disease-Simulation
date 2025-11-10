@@ -64,37 +64,27 @@ public class Agent implements Runnable {
     /**
      * Immutable snapshot of disease state and timestamps.
      * Instances are swapped atomically to avoid partial updates.
+     *
+     * @param state          Current disease state.
+     * @param timeOfExposure Time when agent became exposed, or -1 if never.
+     * @param timeBecameSick Time when agent became sick, or -1 if never.
+     * @param timeOfRecovery Time when agent recovered, or -1 if never.
+     * @param timeOfDeath    Time when agent died, or -1 if never.
      */
-    private static class StateSnapshot {
-        /** Current disease state. */
-        final State state;
-        /** Time when agent became exposed, or -1 if never. */
-        final long timeOfExposure;
-        /** Time when agent became sick, or -1 if never. */
-        final long timeBecameSick;
-        /** Time when agent recovered, or -1 if never. */
-        final long timeOfRecovery;
-        /** Time when agent died, or -1 if never. */
-        final long timeOfDeath;
-
+        private record StateSnapshot(State state, long timeOfExposure, long timeBecameSick, long timeOfRecovery,
+                                     long timeOfDeath) {
         /**
          * Creates a new immutable snapshot.
          *
-         * @param state           current disease state
-         * @param timeOfExposure  epoch ms of exposure, or -1
-         * @param timeBecameSick  epoch ms became sick, or -1
-         * @param timeOfRecovery  epoch ms recovered, or -1
-         * @param timeOfDeath     epoch ms died, or -1
+         * @param state          current disease state
+         * @param timeOfExposure epoch ms of exposure, or -1
+         * @param timeBecameSick epoch ms became sick, or -1
+         * @param timeOfRecovery epoch ms recovered, or -1
+         * @param timeOfDeath    epoch ms died, or -1
          */
-        StateSnapshot(State state, long timeOfExposure, long timeBecameSick,
-                      long timeOfRecovery, long timeOfDeath) {
-            this.state = state;
-            this.timeOfExposure = timeOfExposure;
-            this.timeBecameSick = timeBecameSick;
-            this.timeOfRecovery = timeOfRecovery;
-            this.timeOfDeath = timeOfDeath;
+        private StateSnapshot {
         }
-    }
+        }
 
     /**
      * Constructs a new agent.
@@ -124,7 +114,7 @@ public class Agent implements Runnable {
      * @param state the initial disease state
      */
     public void setInitialState(State state) {
-        long startTime = simulation.getSimulationStartTime();
+        simulation.getSimulationStartTime();
         stateSnapshot.set(new StateSnapshot(
                 state,
                 -1, -1, -1, -1
@@ -321,7 +311,6 @@ public class Agent implements Runnable {
      * Non-blocking; returns false if the queue is full.
      *
      * @param message the message to deliver
-     * @return true if accepted, false if the queue was full
      */
     public void sendMessage(Message message) {
         messageQueue.offer(message);
@@ -345,11 +334,6 @@ public class Agent implements Runnable {
     /** @return the current Y coordinate */
     public double getY() {
         return y;
-    }
-
-    /** @return number of distinct other agents this agent has exposed */
-    public int getInfectedCount() {
-        return infectedAgentIds.size();
     }
 
     /**

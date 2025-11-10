@@ -113,7 +113,7 @@ public class SimulationEngine {
         List<double[]> positions = new ArrayList<>();
 
         switch (config.placementStrategy) {
-            case GRID:
+            case GRID -> {
                 // Evenly spaced grid
                 for (int r = 0; r < config.gridRows; r++) {
                     for (int c = 0; c < config.gridCols; c++) {
@@ -122,9 +122,8 @@ public class SimulationEngine {
                         positions.add(new double[]{x, y});
                     }
                 }
-                break;
-
-            case SQUAREGRID:
+            }
+            case SQUAREGRID -> {
                 // Square grid that fits the agent count
                 int side = (int) Math.ceil(Math.sqrt(config.agentCount));
                 for (int i = 0; i < config.agentCount; i++) {
@@ -132,9 +131,8 @@ public class SimulationEngine {
                     double y = (i / side + 1.0) * config.height / (side + 1.0);
                     positions.add(new double[]{x, y});
                 }
-                break;
-
-            case RANDOMGRID:
+            }
+            case RANDOMGRID -> {
                 // Random selection from grid points
                 List<double[]> gridPoints = new ArrayList<>();
                 for (int r = 0; r < config.gridRows; r++) {
@@ -146,17 +144,15 @@ public class SimulationEngine {
                 }
                 Collections.shuffle(gridPoints, random);
                 positions.addAll(gridPoints.subList(0, Math.min(config.agentCount, gridPoints.size())));
-                break;
-
-            case RANDOM:
-            default:
+            }
+            default -> {
                 // Completely random placement
                 for (int i = 0; i < config.agentCount; i++) {
                     double x = random.nextDouble() * config.width;
                     double y = random.nextDouble() * config.height;
                     positions.add(new double[]{x, y});
                 }
-                break;
+            }
         }
 
         return positions;
@@ -266,15 +262,9 @@ public class SimulationEngine {
 
             // Count current states
             switch (state) {
-                case SICK:
-                    currentSick++;
-                    break;
-                case DEAD:
-                    totalDeaths++;
-                    break;
-                case IMMUNE:
-                    totalRecoveries++;
-                    break;
+                case SICK -> currentSick++;
+                case DEAD -> totalDeaths++;
+                case IMMUNE -> totalRecoveries++;
             }
         }
 
@@ -324,13 +314,6 @@ public class SimulationEngine {
     }
 
     /**
-     * @return true if the engine has been started and not yet stopped
-     */
-    public boolean isRunning() {
-        return running.get();
-    }
-
-    /**
      * Sets the speed multiplier used by agents to scale delays.
      *
      * @param multiplier positive value; values greater than 1 speed up the simulation
@@ -376,9 +359,9 @@ public class SimulationEngine {
     }
 
     /**
-     * @return epoch millis when the current run started, or zero if not started
+     *
      */
-    public long getSimulationStartTime() {
-        return simulationStartTime.get();
+    public void getSimulationStartTime() {
+        simulationStartTime.get();
     }
 }

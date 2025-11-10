@@ -139,7 +139,7 @@ public class MainApp extends Application {
         primaryStage.show();
 
         // Initial render after layout is realized
-        Platform.runLater(() -> controller.draw());
+        Platform.runLater(controller::draw);
 
         // Ensure a clean shutdown of simulation resources
         primaryStage.setOnCloseRequest(event -> controller.shutdown());

@@ -2,7 +2,6 @@ package DiseaseSimulation;
 
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
-import javafx.beans.value.ChangeListener;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.chart.LineChart;
@@ -38,7 +37,6 @@ public class SimulationController {
     private Stage mainStage;
     private Canvas simulationCanvas;
     private Button loadButton, runButton, stopButton, pauseButton, rerunButton, exportButton;
-    private Slider speedSlider;
     private Label speedLabel;
     private TextArea logTextArea, statsTextArea;
     private LineChart<Number, Number> populationChart;
@@ -54,7 +52,6 @@ public class SimulationController {
     private boolean iconsLoadedSuccessfully = false;
 
     // For proper resource cleanup
-    private ChangeListener<Number> canvasResizeListener;
 
     /**
      * Connects all UI components to the controller and registers event handlers.
@@ -85,7 +82,6 @@ public class SimulationController {
         this.pauseButton = pause;
         this.rerunButton = rerun;
         this.exportButton = export;
-        this.speedSlider = speed;
         this.speedLabel = speedLbl;
         this.logTextArea = log;
         this.statsTextArea = stats;
@@ -103,7 +99,7 @@ public class SimulationController {
         pauseButton.setOnAction(e -> onPauseButtonPress());
         rerunButton.setOnAction(e -> onRerunButtonPress());
         exportButton.setOnAction(e -> onExportButtonPress());
-        speedSlider.valueProperty().addListener((obs, o, n) -> onSpeedChanged(n.doubleValue()));
+        speed.valueProperty().addListener((obs, o, n) -> onSpeedChanged(n.doubleValue()));
 
         // Initial state of buttons
         updateButtonStates(false, false);
@@ -341,14 +337,21 @@ public class SimulationController {
             Arrays.stream(State.values()).forEach(state -> counts.putIfAbsent(state, 0L));
 
             String statsText = String.format(
-                    "Elapsed Time: %.1f s\n\n" +
-                            "--- Current Population ---\n" +
-                            "Vulnerable: %d\nExposed: %d\nSick: %d\nImmune: %d\nDead: %d\n\n" +
-                            "--- Overall Statistics ---\n" +
-                            "Total Infections: %d (%.1f%%)\n" +
-                            "Peak Sick Count: %d (at %.1fs)\n" +
-                            "Case Fatality Rate: %.2f%%\n" +
-                            "Recovery Rate: %.2f%%",
+                    """
+                            Elapsed Time: %.1f s
+
+                            --- Current Population ---
+                            Vulnerable: %d
+                            Exposed: %d
+                            Sick: %d
+                            Immune: %d
+                            Dead: %d
+
+                            --- Overall Statistics ---
+                            Total Infections: %d (%.1f%%)
+                            Peak Sick Count: %d (at %.1fs)
+                            Case Fatality Rate: %.2f%%
+                            Recovery Rate: %.2f%%""",
                     elapsedTime,
                     counts.get(State.VULNERABLE), counts.get(State.EXPOSED), counts.get(State.SICK),
                     counts.get(State.IMMUNE), counts.get(State.DEAD),

@@ -67,37 +67,23 @@ public class ConfigParser {
 
                 try {
                     switch (option) {
-                        case "dimensions":
+                        case "dimensions" -> {
                             if (parts.length < 3) {
                                 throw new IllegalArgumentException(
                                         "dimensions requires 2 values: dimensions <width> <height>");
                             }
                             config.width = parseInt(parts[1], "width");
                             config.height = parseInt(parts[2], "height");
-                            break;
-
-                        case "exposuredistance":
-                            config.exposureDistance = parseInt(parts[1], "exposureDistance");
-                            break;
-
-                        case "incubation":
-                            config.incubationPeriod = parseInt(parts[1], "incubation");
-                            break;
-
-                        case "sickness":
-                            config.sicknessTime = parseInt(parts[1], "sickness");
-                            break;
-
-                        case "recover":
-                            config.recoveryProbability = parseDouble(parts[1], "recover");
-                            break;
-
-                        case "random":
+                        }
+                        case "exposuredistance" -> config.exposureDistance = parseInt(parts[1], "exposureDistance");
+                        case "incubation" -> config.incubationPeriod = parseInt(parts[1], "incubation");
+                        case "sickness" -> config.sicknessTime = parseInt(parts[1], "sickness");
+                        case "recover" -> config.recoveryProbability = parseDouble(parts[1]);
+                        case "random" -> {
                             config.placementStrategy = Configuration.PlacementStrategy.RANDOM;
                             config.agentCount = parseInt(parts[1], "agent count");
-                            break;
-
-                        case "grid":
+                        }
+                        case "grid" -> {
                             if (parts.length < 3) {
                                 throw new IllegalArgumentException(
                                         "grid requires 2 values: grid <rows> <cols>");
@@ -106,14 +92,12 @@ public class ConfigParser {
                             config.gridRows = parseInt(parts[1], "grid rows");
                             config.gridCols = parseInt(parts[2], "grid cols");
                             config.agentCount = config.gridRows * config.gridCols;
-                            break;
-
-                        case "squaregrid":
+                        }
+                        case "squaregrid" -> {
                             config.placementStrategy = Configuration.PlacementStrategy.SQUAREGRID;
                             config.agentCount = parseInt(parts[1], "agent count");
-                            break;
-
-                        case "randomgrid":
+                        }
+                        case "randomgrid" -> {
                             if (parts.length < 4) {
                                 throw new IllegalArgumentException(
                                         "randomgrid requires 3 values: randomgrid <rows> <cols> <count>");
@@ -122,17 +106,10 @@ public class ConfigParser {
                             config.gridRows = parseInt(parts[1], "grid rows");
                             config.gridCols = parseInt(parts[2], "grid cols");
                             config.agentCount = parseInt(parts[3], "agent count");
-                            break;
-
-                        case "initialsick":
-                            config.initialSick = parseInt(parts[1], "initialSick");
-                            break;
-
-                        case "initialimmune":
-                            config.initialImmune = parseInt(parts[1], "initialImmune");
-                            break;
-
-                        case "move":
+                        }
+                        case "initialsick" -> config.initialSick = parseInt(parts[1], "initialSick");
+                        case "initialimmune" -> config.initialImmune = parseInt(parts[1], "initialImmune");
+                        case "move" -> {
                             if (parts.length < 3) {
                                 throw new IllegalArgumentException(
                                         "move requires 2 values: move <distance> <delay>");
@@ -140,12 +117,9 @@ public class ConfigParser {
                             config.movementEnabled = true;
                             config.moveDistance = parseInt(parts[1], "move distance");
                             config.moveDelay = parseInt(parts[2], "move delay");
-                            break;
-
-                        default:
-                            System.out.println("WARNING: Line " + lineNumber +
-                                    " - Ignoring unsupported option: " + parts[0]);
-                            break;
+                        }
+                        default -> System.out.println("WARNING: Line " + lineNumber +
+                                " - Ignoring unsupported option: " + parts[0]);
                     }
                 } catch (NumberFormatException e) {
                     String errorMsg = String.format(
@@ -196,16 +170,15 @@ public class ConfigParser {
      * Parses a double with a clear error message for invalid input.
      *
      * @param value raw token to parse
-     * @param paramName logical parameter name for diagnostics
      * @return parsed double value
      * @throws NumberFormatException if the token is not a valid number
      */
-    private static double parseDouble(String value, String paramName) throws NumberFormatException {
+    private static double parseDouble(String value) throws NumberFormatException {
         try {
             return Double.parseDouble(value);
         } catch (NumberFormatException e) {
             throw new NumberFormatException(
-                    String.format("'%s' is not a valid number for parameter '%s'", value, paramName));
+                    String.format("'%s' is not a valid number for parameter '%s'", value, "recover"));
         }
     }
 }
