@@ -1,7 +1,12 @@
 package DiseaseSimulation;
+
 /**
- * A marker interface for all message types that can be sent between agents.
- * Using a class hierarchy for messages allows for type-safe handling.
+ * Marker interface for messages exchanged between agents.
+ * Implementations represent distinct message types that can be routed
+ * through agent mailboxes and handled with type-specific logic.
+ * <p>
+ * Keeping messages as a small hierarchy enables clear, type-safe handling
+ * without relying on string tags or ad hoc casting.
  */
 public interface Message {
 }

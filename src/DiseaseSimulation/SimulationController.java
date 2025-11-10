@@ -20,11 +20,19 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Controller class that manages the UI and coordinates with the SimulationEngine.
- * Now includes proper resource management and memory leak fixes.
+ * Orchestrates user interface behavior and coordinates with the SimulationEngine.
+ * Responsibilities include:
+ * <ul>
+ *   <li>Loading and validating configuration files</li>
+ *   <li>Starting, pausing, stopping, and re-running simulations</li>
+ *   <li>Rendering agents to the canvas and updating charts</li>
+ *   <li>Exporting time series data to CSV</li>
+ *   <li>Managing UI state and throttling updates to avoid excessive load</li>
+ * </ul>
+ * This controller is UI-thread aware and uses Platform.runLater when updating controls.
  */
 public class SimulationController {
-    // Maximum data points to keep in chart to prevent memory issues
+    /** Maximum time-series points retained per line series to bound memory usage. */
     private static final int MAX_CHART_DATA_POINTS = 1000;
 
     private Stage mainStage;
@@ -49,7 +57,22 @@ public class SimulationController {
     private ChangeListener<Number> canvasResizeListener;
 
     /**
-     * Initializes the controller by linking all JavaFX UI components and setting up event handlers.
+     * Connects all UI components to the controller and registers event handlers.
+     * Initializes drawing context, chart styling, and default button states.
+     *
+     * @param stage main application stage
+     * @param canvas drawing surface for the simulation
+     * @param load load-config button
+     * @param run run button
+     * @param stop stop button
+     * @param pause pause/resume button
+     * @param rerun rerun button
+     * @param export export data button
+     * @param speed speed control slider
+     * @param speedLbl label that displays the current speed multiplier
+     * @param log text area for event logs
+     * @param stats text area for statistics
+     * @param chart line chart for population time series
      */
     public void setUIComponents(Stage stage, Canvas canvas, Button load, Button run, Button stop, Button pause,
                                 Button rerun, Button export, Slider speed, Label speedLbl, TextArea log,
@@ -87,7 +110,10 @@ public class SimulationController {
     }
 
     /**
-     * Updates button enabled/disabled states based on simulation state.
+     * Enables or disables UI controls based on whether a simulation is loaded and/or running.
+     *
+     * @param simulationLoaded true if a configuration has been loaded
+     * @param simulationRunning true if the engine is currently running
      */
     private void updateButtonStates(boolean simulationLoaded, boolean simulationRunning) {
         loadButton.setDisable(simulationRunning);
@@ -98,6 +124,12 @@ public class SimulationController {
         exportButton.setDisable(simulationLoaded || simulationRunning); // Can export when loaded but not running
     }
 
+    /**
+     * Handles canvas clicks by locating the nearest agent under the pointer
+     * and showing a detail dialog if an agent is within a small radius.
+     *
+     * @param event mouse click event on the canvas
+     */
     private void onCanvasClick(MouseEvent event) {
         if (simulationEngine == null) return;
 
@@ -125,6 +157,11 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Pops up an informational dialog with detailed data for a single agent.
+     *
+     * @param agent the agent to describe
+     */
     private void showAgentDetails(Agent agent) {
         Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle("Agent Details");
@@ -133,6 +170,10 @@ public class SimulationController {
         alert.showAndWait();
     }
 
+    /**
+     * Opens a file chooser, parses the selected configuration, initializes the engine,
+     * clears prior UI state, and prepares the system to run.
+     */
     private void onLoadButtonPress() {
         FileChooser fc = new FileChooser();
         fc.setTitle("Open Configuration File");
@@ -165,6 +206,9 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Starts the simulation engine, begins animation updates, and updates UI state.
+     */
     private void onRunButtonPress() {
         if (simulationEngine == null) return;
 
@@ -183,6 +227,9 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Stops the simulation and updates statistics one last time.
+     */
     private void onStopButtonPress() {
         if (simulationEngine != null) {
             simulationEngine.stop();
@@ -193,6 +240,9 @@ public class SimulationController {
         logMessage("Simulation stopped by user.");
     }
 
+    /**
+     * Toggles simulation pause/resume and starts or stops the animation timer accordingly.
+     */
     private void onPauseButtonPress() {
         if (simulationEngine == null) return;
 
@@ -207,6 +257,10 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Reinitializes the simulation with the same configuration, clears UI series and logs,
+     * and starts a fresh run.
+     */
     private void onRerunButtonPress() {
         animationTimer.stop();
         logTextArea.clear();
@@ -223,6 +277,10 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Exports the accumulated time-series data to a CSV file selected by the user.
+     * Shows a success or error dialog based on the outcome.
+     */
     private void onExportButtonPress() {
         FileChooser fc = new FileChooser();
         fc.setTitle("Save Simulation Data");
@@ -248,6 +306,13 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Shows an error dialog on the UI thread with a title, header, and message.
+     *
+     * @param title dialog title
+     * @param header short header text
+     * @param content detailed message text
+     */
     private void showError(String title, String header, String content) {
         Platform.runLater(() -> {
             Alert alert = new Alert(Alert.AlertType.ERROR);
@@ -258,6 +323,11 @@ public class SimulationController {
         });
     }
 
+    /**
+     * Computes and displays the latest statistics, including current population counts,
+     * infection rates, recovery and fatality rates, and peak sick metrics.
+     * This method is throttled by the animation timer.
+     */
     private void updateStatisticsPanel() {
         if (simulationEngine == null) return;
 
@@ -294,6 +364,11 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Animation callback that drives periodic redraws and throttled updates
+     * for the time-series chart and statistics panel.
+     * Chart updates occur at approximately 4 Hz; stats updates at approximately 2 Hz.
+     */
     private final AnimationTimer animationTimer = new AnimationTimer() {
         private long lastChartUpdateTime = 0;
         private long lastStatsUpdateTime = 0;
@@ -321,6 +396,12 @@ public class SimulationController {
         }
     };
 
+    /**
+     * Responds to changes in the speed slider by updating the simulation speed multiplier
+     * and refreshing the label to reflect the new value.
+     *
+     * @param value new speed multiplier
+     */
     private void onSpeedChanged(double value) {
         if (simulationEngine != null) {
             simulationEngine.setSpeedMultiplier(value);
@@ -328,6 +409,12 @@ public class SimulationController {
         speedLabel.setText(String.format("Speed: %.1fx", value));
     }
 
+    /**
+     * Appends a message to the log panel. To bound memory usage, old content is pruned
+     * when the log grows beyond a fixed size.
+     *
+     * @param message line to append to the log
+     */
     private void logMessage(String message) {
         Platform.runLater(() -> {
             if (logTextArea.getLength() > 5000) { // Prevent excessive memory usage
@@ -338,6 +425,11 @@ public class SimulationController {
         });
     }
 
+    /**
+     * Renders all agents on the canvas. Uses icons if available; otherwise falls back to
+     * colored circles based on agent state. Scales positions to fit the current canvas size.
+     * Guards against invalid canvas sizes and logs errors rather than propagating exceptions.
+     */
     public void draw() {
         if (simulationEngine == null || gc == null || config == null) return;
 
@@ -375,6 +467,10 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Attempts to load agent state icons from the classpath. If loading fails,
+     * a colored-circle fallback is used for rendering.
+     */
     private void loadAgentIcons() {
         agentIcons = new EnumMap<>(State.class);
 
@@ -399,6 +495,10 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Configures the population chart, creates series for each state,
+     * disables node symbols for performance, and applies consistent colors via CSS.
+     */
     private void setupChart() {
         vulnerableSeries = new XYChart.Series<>();
         vulnerableSeries.setName("Vulnerable");
@@ -433,6 +533,9 @@ public class SimulationController {
         populationChart.setStyle(customCss);
     }
 
+    /**
+     * Clears all data points from every time-series to prepare for a fresh run.
+     */
     private void clearChart() {
         if (vulnerableSeries != null) vulnerableSeries.getData().clear();
         if (exposedSeries != null) exposedSeries.getData().clear();
@@ -441,6 +544,10 @@ public class SimulationController {
         if (deadSeries != null) deadSeries.getData().clear();
     }
 
+    /**
+     * Samples current population counts, appends them to the chart and CSV buffer,
+     * and trims old points to keep memory bounded.
+     */
     private void updateChart() {
         if (simulationEngine == null) return;
 
@@ -482,7 +589,9 @@ public class SimulationController {
     }
 
     /**
-     * Trims series data to prevent memory leak by keeping only the most recent points.
+     * Removes oldest points from a line series until it fits the memory budget.
+     *
+     * @param series series to trim
      */
     private void trimSeriesData(XYChart.Series<Number, Number> series) {
         while (series.getData().size() > MAX_CHART_DATA_POINTS) {
@@ -490,6 +599,12 @@ public class SimulationController {
         }
     }
 
+    /**
+     * Converts a JavaFX Color to a hex string suitable for CSS styling.
+     *
+     * @param color color to convert
+     * @return hex string in the form #RRGGBB
+     */
     private String toHexString(Color color) {
         return String.format("#%02X%02X%02X",
                 (int) (color.getRed() * 255),
@@ -498,7 +613,8 @@ public class SimulationController {
     }
 
     /**
-     * Shutdown method to clean up resources properly.
+     * Stops the simulation engine if running and halts animation updates.
+     * Intended to be called during application shutdown.
      */
     public void shutdown() {
         if (simulationEngine != null) {

@@ -15,7 +15,33 @@ import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
+/**
+ * JavaFX entry point and top-level UI layout for the Disease Simulator.
+ * <p>
+ * Responsibilities:
+ * <ul>
+ *   <li>Constructs the main window with controls, a drawing canvas, charts, and logs</li>
+ *   <li>Wires UI components to the SimulationController</li>
+ *   <li>Handles resize throttling to avoid excessive redraws</li>
+ *   <li>Forwards lifecycle events such as window close to the controller for cleanup</li>
+ * </ul>
+ * Layout:
+ * <ul>
+ *   <li>Top: toolbar with load, run, pause, stop, rerun, export, and speed controls</li>
+ *   <li>Center: resizable canvas used for rendering the simulation</li>
+ *   <li>Right: time-series chart, statistics panel, and event log</li>
+ *   <li>All content is wrapped in a ScrollPane for flexible window sizes</li>
+ * </ul>
+ */
 public class MainApp extends Application {
+
+    /**
+     * Builds the primary stage, assembles the UI, connects it to the controller,
+     * and initiates the first draw. Also registers a throttled resize listener
+     * to keep rendering responsive without overloading the UI thread.
+     *
+     * @param primaryStage the main JavaFX window
+     */
     @Override
     public void start(Stage primaryStage) {
         primaryStage.setTitle("Disease Simulator ");
@@ -112,11 +138,18 @@ public class MainApp extends Application {
         primaryStage.setScene(scene);
         primaryStage.show();
 
+        // Initial render after layout is realized
         Platform.runLater(() -> controller.draw());
 
+        // Ensure a clean shutdown of simulation resources
         primaryStage.setOnCloseRequest(event -> controller.shutdown());
     }
 
+    /**
+     * Launcher for the JavaFX application.
+     *
+     * @param args command-line arguments passed to JavaFX
+     */
     public static void main(String[] args) {
         launch(args);
     }

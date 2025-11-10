@@ -10,44 +10,82 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Represents an individual agent in the disease simulation.
- * Each agent runs in its own thread and manages its state transitions,
- * movement, and interactions with other agents.
+ * Each agent runs on its own thread and is responsible for:
+ * - Tracking its disease state with an atomic snapshot
+ * - Moving in a 2D world with wrap-around edges
+ * - Interacting with nearby agents to transmit exposure
+ * - Processing messages from a bounded queue
+ * - Progressing disease state over time based on configuration
  */
 public class Agent implements Runnable {
 
-    // Time unit conversion constant (milliseconds per tick)
+    /** Milliseconds per simulation tick used for time-based transitions. */
     private static final long MS_PER_TICK = 100L;
 
+    /** Unique identifier of this agent. */
     private final int id;
+
+    /** Owning simulation used for coordination and configuration access. */
     private final SimulationEngine simulation;
+
+    /** Configuration values used by this agent. */
     private final Configuration config;
+
+    /** Random source for movement and probabilistic outcomes. */
     private final Random random = new Random();
 
-    // Thread-safe state management
+    /**
+     * Atomically updated snapshot of disease state and timestamps.
+     * All reads and writes of the agent's disease progression use this reference.
+     */
     private final AtomicReference<StateSnapshot> stateSnapshot;
 
-    // Thread-safe position (using volatile for simple double values)
-    private volatile double x, y;
+    /** X coordinate in the simulation world. */
+    private volatile double x;
 
-    // Limited capacity message queue to prevent memory issues
+    /** Y coordinate in the simulation world. */
+    private volatile double y;
+
+    /**
+     * Bounded mailbox for external messages (e.g., exposure).
+     * Non-blocking send avoids back-pressure on senders.
+     */
     private final BlockingQueue<Message> messageQueue = new LinkedBlockingQueue<>(100);
 
-    // Track which agents this agent has infected (thread-safe)
+    /**
+     * Thread-safe set of agent IDs that this agent has exposed.
+     * Used to avoid re-exposing the same agent.
+     */
     private final Set<Integer> infectedAgentIds = ConcurrentHashMap.newKeySet();
 
-    // Shutdown flag
+    /** Cooperative shutdown flag for the agent's thread loop. */
     private volatile boolean shouldStop = false;
 
     /**
-     * Internal class to hold state and timing information atomically
+     * Immutable snapshot of disease state and timestamps.
+     * Instances are swapped atomically to avoid partial updates.
      */
     private static class StateSnapshot {
+        /** Current disease state. */
         final State state;
+        /** Time when agent became exposed, or -1 if never. */
         final long timeOfExposure;
+        /** Time when agent became sick, or -1 if never. */
         final long timeBecameSick;
+        /** Time when agent recovered, or -1 if never. */
         final long timeOfRecovery;
+        /** Time when agent died, or -1 if never. */
         final long timeOfDeath;
 
+        /**
+         * Creates a new immutable snapshot.
+         *
+         * @param state           current disease state
+         * @param timeOfExposure  epoch ms of exposure, or -1
+         * @param timeBecameSick  epoch ms became sick, or -1
+         * @param timeOfRecovery  epoch ms recovered, or -1
+         * @param timeOfDeath     epoch ms died, or -1
+         */
         StateSnapshot(State state, long timeOfExposure, long timeBecameSick,
                       long timeOfRecovery, long timeOfDeath) {
             this.state = state;
@@ -58,6 +96,15 @@ public class Agent implements Runnable {
         }
     }
 
+    /**
+     * Constructs a new agent.
+     *
+     * @param id            unique identifier for this agent
+     * @param x             initial X coordinate
+     * @param y             initial Y coordinate
+     * @param initialState  initial disease state
+     * @param simulation    owning simulation instance
+     */
     public Agent(int id, double x, double y, State initialState, SimulationEngine simulation) {
         this.id = id;
         this.x = x;
@@ -70,6 +117,12 @@ public class Agent implements Runnable {
         );
     }
 
+    /**
+     * Sets the initial disease state for this agent.
+     * Resets timestamp fields to unset values (-1).
+     *
+     * @param state the initial disease state
+     */
     public void setInitialState(State state) {
         long startTime = simulation.getSimulationStartTime();
         stateSnapshot.set(new StateSnapshot(
@@ -79,12 +132,24 @@ public class Agent implements Runnable {
     }
 
     /**
-     * Request the agent to stop (graceful shutdown)
+     * Requests the agent's thread to stop gracefully.
+     * The main loop checks the flag between actions.
      */
     public void requestStop() {
         shouldStop = true;
     }
 
+    /**
+     * Main loop for the agent's thread.
+     * Per iteration:
+     * 1) Respect simulation pause state
+     * 2) Process at most one queued message
+     * 3) Advance disease state by elapsed time
+     * 4) Attempt exposure of nearby vulnerable agents if sick
+     * 5) Move if movement is enabled
+     * 6) Sleep according to configured delay and speed multiplier
+     * Terminates on stop request, interruption, or death.
+     */
     @Override
     public void run() {
         try {
@@ -97,14 +162,12 @@ public class Agent implements Runnable {
             }
 
             while (!shouldStop && getCurrentState() != State.DEAD && !Thread.currentThread().isInterrupted()) {
-                // Wait if paused
                 while (simulation.isPaused() && !shouldStop) {
                     Thread.sleep(100);
                 }
 
                 if (shouldStop) break;
 
-                // Process one message if available (non-blocking poll with timeout)
                 Message message = messageQueue.poll(10, TimeUnit.MILLISECONDS);
                 if (message != null) {
                     handleMessage(message);
@@ -117,7 +180,6 @@ public class Agent implements Runnable {
                     moveAgent();
                 }
 
-                // Calculate sleep time with speed multiplier
                 double preciseSleepTime = config.moveDelay / simulation.getSpeedMultiplier();
                 long sleepTime = (long) Math.max(0.0, preciseSleepTime);
 
@@ -132,6 +194,12 @@ public class Agent implements Runnable {
         }
     }
 
+    /**
+     * Handles one message addressed to this agent.
+     * Currently supports ExposureMessage for transitioning from VULNERABLE to EXPOSED.
+     *
+     * @param message the message to process
+     */
     private void handleMessage(Message message) {
         if (message instanceof ExposureMessage && getCurrentState() == State.VULNERABLE) {
             long currentTime = System.currentTimeMillis();
@@ -147,11 +215,16 @@ public class Agent implements Runnable {
         }
     }
 
+    /**
+     * Advances the disease state based on elapsed real time and configuration.
+     * - EXPOSED to SICK after the incubation period
+     * - SICK to IMMUNE with recoveryProbability; otherwise SICK to DEAD
+     * Timestamps are recorded at each transition.
+     */
     private void updateStateByTime() {
         long currentTime = System.currentTimeMillis();
         StateSnapshot current = stateSnapshot.get();
 
-        // Transition from EXPOSED to SICK
         if (current.state == State.EXPOSED &&
                 current.timeOfExposure > 0 &&
                 (currentTime - current.timeOfExposure > config.incubationPeriod * MS_PER_TICK)) {
@@ -166,7 +239,6 @@ public class Agent implements Runnable {
             simulation.logEvent(String.format("Agent %d became sick.", id));
         }
 
-        // Transition from SICK to IMMUNE or DEAD
         if (current.state == State.SICK &&
                 current.timeBecameSick > 0 &&
                 (currentTime - current.timeBecameSick > config.sicknessTime * MS_PER_TICK)) {
@@ -193,6 +265,11 @@ public class Agent implements Runnable {
         }
     }
 
+    /**
+     * Performs per-step actions based on the current state.
+     * If this agent is SICK, it attempts to expose nearby VULNERABLE agents
+     * within the configured exposure distance. Each target is exposed at most once.
+     */
     private void performAction() {
         if (getCurrentState() == State.SICK) {
             for (Agent other : simulation.getAgents()) {
@@ -200,9 +277,7 @@ public class Agent implements Runnable {
                     double distance = Math.hypot(this.x - other.x, this.y - other.y);
 
                     if (distance <= config.exposureDistance) {
-                        // Check if we haven't infected this agent yet
                         if (infectedAgentIds.add(other.getId())) {
-                            // Successfully added to set (wasn't there before)
                             other.sendMessage(new ExposureMessage());
                         }
                     }
@@ -211,6 +286,10 @@ public class Agent implements Runnable {
         }
     }
 
+    /**
+     * Moves the agent by a random step and wraps around world boundaries.
+     * Step size and world size come from the configuration.
+     */
     private void moveAgent() {
         double angle = random.nextDouble() * 2 * Math.PI;
         double dx = Math.cos(angle) * config.moveDistance;
@@ -237,30 +316,48 @@ public class Agent implements Runnable {
         y = newY;
     }
 
+    /**
+     * Enqueues a message to this agent's mailbox.
+     * Non-blocking; returns false if the queue is full.
+     *
+     * @param message the message to deliver
+     * @return true if accepted, false if the queue was full
+     */
     public void sendMessage(Message message) {
-        messageQueue.offer(message); // Non-blocking, returns false if queue is full
+        messageQueue.offer(message);
     }
 
+    /** @return this agent's unique identifier */
     public int getId() {
         return id;
     }
 
+    /** @return the current disease state of this agent */
     public State getCurrentState() {
         return stateSnapshot.get().state;
     }
 
+    /** @return the current X coordinate */
     public double getX() {
         return x;
     }
 
+    /** @return the current Y coordinate */
     public double getY() {
         return y;
     }
 
+    /** @return number of distinct other agents this agent has exposed */
     public int getInfectedCount() {
         return infectedAgentIds.size();
     }
 
+    /**
+     * Builds a multi-line, human-readable summary of this agent's state,
+     * position, and key timestamps when available.
+     *
+     * @return a formatted string describing the agent
+     */
     public String getDetailedInfo() {
         StateSnapshot snapshot = stateSnapshot.get();
         StringBuilder info = new StringBuilder();
@@ -287,6 +384,12 @@ public class Agent implements Runnable {
 
         return info.toString();
     }
+
+    /**
+     * Resets transient agent state for a fresh run.
+     * Clears messages, clears the infection record, and unsets the stop flag.
+     * Does not change position or disease snapshot.
+     */
     public void reset() {
         shouldStop = false;
         messageQueue.clear();

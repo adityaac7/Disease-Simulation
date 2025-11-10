@@ -1,40 +1,66 @@
 package DiseaseSimulation;
 
 /**
- * Configuration class for the disease simulation.
- * Contains all simulation parameters with comprehensive validation.
- *  Added validation method to prevent invalid configurations
+ * Holds all parameters for the disease simulation and provides validation.
+ * Fields are initialized with sensible defaults and can be overridden
+ * by a parser or caller before running the simulation.
+ * <p>
+ * Call validate() after setting fields to ensure the configuration is consistent.
  */
 public class Configuration {
     // Simulation Area Dimensions
+    /** Width of the simulation area in world units. Must be positive and not exceed 10000. */
     public int width = 200;
+    /** Height of the simulation area in world units. Must be positive and not exceed 10000. */
     public int height = 200;
 
     // Disease Parameters
+    /** Distance within which exposure can occur. Must be non-negative and not exceed min(width, height). */
     public int exposureDistance = 20;
+    /** Incubation period in ticks before a newly exposed agent becomes sick. Must be non-negative. */
     public int incubationPeriod = 5;
+    /** Sickness duration in ticks. Must be positive. */
     public int sicknessTime = 10;
+    /** Probability that a sick agent recovers instead of dying. Must be between 0 and 1 inclusive. */
     public double recoveryProbability = 0.95;
 
     // Agent Population and Placement
+    /**
+     * Placement strategy for creating or arranging agents.
+     * GRID: rows * cols must equal agentCount.
+     * SQUAREGRID: uses agentCount to form a near-square layout internally (parser-dependent).
+     * RANDOM: positions are chosen uniformly at random.
+     * RANDOMGRID: agents are placed on a rows by cols grid; agentCount cannot exceed rows * cols.
+     */
     public enum PlacementStrategy { GRID, SQUAREGRID, RANDOM, RANDOMGRID }
+
+    /** Strategy used to place agents in the world. */
     public PlacementStrategy placementStrategy = PlacementStrategy.RANDOM;
+    /** Total number of agents to create. Must be positive and not exceed 100000. */
     public int agentCount = 100;
+    /** Number of grid rows used by GRID or RANDOMGRID strategies. Must be positive if used. */
     public int gridRows = 10;
+    /** Number of grid columns used by GRID or RANDOMGRID strategies. Must be positive if used. */
     public int gridCols = 10;
 
     // Initial States
+    /** Number of agents that start sick. Must be non-negative and at least one overall. */
     public int initialSick = 1;
+    /** Number of agents that start immune. Must be non-negative. */
     public int initialImmune = 0;
 
     // Agent Movement (Optional Feature)
+    /** Enables random movement for agents if true. */
     public boolean movementEnabled = false;
+    /** Movement step distance per update when movement is enabled. Must be non-negative. */
     public int moveDistance = 0;
-    public int moveDelay = 10; // Default delay for movement in milliseconds
+    /** Delay in milliseconds between movement updates. Must be at least 1 when movement is enabled. */
+    public int moveDelay = 10;
 
     /**
-     * Validates the configuration parameters.
-     * @throws IllegalArgumentException if any parameter is invalid
+     * Validates all configuration parameters and throws an exception if any are invalid.
+     *
+     * @throws IllegalArgumentException if a field value violates constraints or is inconsistent
      */
     public void validate() throws IllegalArgumentException {
         // Validate dimensions
@@ -147,6 +173,11 @@ public class Configuration {
         }
     }
 
+    /**
+     * Builds a multi-line description of all configuration parameters and values.
+     *
+     * @return human-readable summary of this configuration
+     */
     @Override
     public String toString() {
         return "Configuration Details:\n" +

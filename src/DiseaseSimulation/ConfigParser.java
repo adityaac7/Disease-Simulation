@@ -5,18 +5,41 @@ import java.io.IOException;
 import java.util.Scanner;
 
 /**
- * A utility class to parse a configuration file and populate a Configuration object.
- * Now includes proper validation and error reporting.
+ * Parses a plain-text configuration file into a Configuration instance.
+ * Comments beginning with '#' and blank lines are ignored. Each non-empty line
+ * starts with an option name followed by one or more values, separated by
+ * whitespace. Unknown options are skipped with a warning. After parsing, the
+ * result is validated; invalid settings raise an error with line numbers.
+ *
+ * Example file:
+ * <pre>
+ * # World and disease timing
+ * dimensions 1200 800
+ * exposuredistance 8
+ * incubation 30
+ * sickness 120
+ * recover 0.85
+ *
+ * # Placement and counts
+ * grid 20 25
+ * initialsick 10
+ * initialimmune 5
+ *
+ * # Movement
+ * move 2 25
+ * </pre>
  */
 public class ConfigParser {
 
     /**
-     * Parses a configuration file and returns a validated Configuration object.
+     * Reads and parses a configuration file, then validates the result.
+     * Lines beginning with '#' and empty lines are ignored.
+     * Malformed lines and unknown options are reported with line numbers.
      *
-     * @param file The configuration file to parse
-     * @return A validated Configuration object
-     * @throws IOException If the file cannot be read
-     * @throws IllegalArgumentException If the configuration is invalid
+     * @param file configuration file to parse
+     * @return a validated Configuration instance
+     * @throws IOException if the file cannot be opened or read
+     * @throws IllegalArgumentException if a value is invalid or final validation fails
      */
     public static Configuration parse(File file) throws IOException, IllegalArgumentException {
         Configuration config = new Configuration();
@@ -153,7 +176,12 @@ public class ConfigParser {
     }
 
     /**
-     * Parses an integer with better error messages
+     * Parses an integer with a clear error message for invalid input.
+     *
+     * @param value raw token to parse
+     * @param paramName logical parameter name for diagnostics
+     * @return parsed integer value
+     * @throws NumberFormatException if the token is not a valid integer
      */
     private static int parseInt(String value, String paramName) throws NumberFormatException {
         try {
@@ -165,7 +193,12 @@ public class ConfigParser {
     }
 
     /**
-     * Parses a double with better error messages
+     * Parses a double with a clear error message for invalid input.
+     *
+     * @param value raw token to parse
+     * @param paramName logical parameter name for diagnostics
+     * @return parsed double value
+     * @throws NumberFormatException if the token is not a valid number
      */
     private static double parseDouble(String value, String paramName) throws NumberFormatException {
         try {

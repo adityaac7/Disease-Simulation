@@ -1,9 +1,14 @@
 package DiseaseSimulation;
+
 /**
- * A specific message sent from a SICK agent to a VULNERABLE one
- * to notify it of exposure to the disease.
+ * Message indicating that an agent has been exposed to the disease.
+ * Typically emitted by a sick agent and delivered to a vulnerable agent
+ * through the simulation's messaging mechanism.
+ * <p>
+ * This type is a marker with no fields. It can be extended later to include
+ * additional details such as source agent id, strain information, or
+ * timestamp metadata if the model evolves.
  */
 public class ExposureMessage implements Message {
-    // This class is currently empty but could be expanded to carry
-    // information like the specific disease strain in a more complex model.
+    // Marker message; no payload at this time.
 }

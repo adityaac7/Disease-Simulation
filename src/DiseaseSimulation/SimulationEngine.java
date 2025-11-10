@@ -14,8 +14,16 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
- * The main simulation engine that manages all agents and coordinates the simulation.
- * Thread-safe implementation with proper synchronization.
+ * Core engine that creates agents, advances the simulation, and exposes snapshots of state.
+ * Thread-safe design using concurrent collections, atomics, and a task executor for agents.
+ * <p>
+ * Responsibilities:
+ * <ul>
+ *   <li>Initialize or reset agents according to the configuration</li>
+ *   <li>Start, pause, resume, and stop agent activity</li>
+ *   <li>Track peak metrics and expose read-only statistics</li>
+ *   <li>Log important lifecycle events via a provided logger</li>
+ * </ul>
  */
 public class SimulationEngine {
     private final Configuration config;
@@ -32,13 +40,20 @@ public class SimulationEngine {
     private final AtomicInteger peakSickCount = new AtomicInteger(0);
     private final AtomicLong peakSickTime = new AtomicLong(0);
 
+    /**
+     * Constructs a simulation engine bound to a configuration and optional logger.
+     *
+     * @param config configuration parameters to drive the simulation
+     * @param logger consumer for log messages; may be null to disable logging
+     */
     public SimulationEngine(Configuration config, Consumer<String> logger) {
         this.config = config;
         this.logger = logger;
     }
 
     /**
-     * Initializes or resets the simulation with agents placed according to configuration.
+     * Creates a fresh population of agents according to the placement strategy
+     * and applies initial disease states. Any previous run is stopped and cleared.
      */
     public void initialize() {
         logEvent("Initializing simulation...");
@@ -90,7 +105,9 @@ public class SimulationEngine {
     }
 
     /**
-     * Generates agent positions based on the configured placement strategy.
+     * Computes agent positions based on the configured placement strategy.
+     *
+     * @return list of positions as [x, y] pairs
      */
     private List<double[]> generatePositions() {
         List<double[]> positions = new ArrayList<>();
@@ -146,7 +163,8 @@ public class SimulationEngine {
     }
 
     /**
-     * Starts the simulation by launching all agent threads.
+     * Starts the simulation: creates or resets the executor and submits all agents as tasks.
+     * Uses virtual threads for efficient scaling with many agents.
      */
     public void start() {
         if (running.get()) {
@@ -172,7 +190,7 @@ public class SimulationEngine {
         // Use virtual threads for better performance with many agents
         agentExecutor = Executors.newVirtualThreadPerTaskExecutor();
 
-        //Set running flag AFTER executor is created but BEFORE submitting tasks
+        // Set running flag AFTER executor is created but BEFORE submitting tasks
         running.set(true);
 
         // Submit all agents to the executor
@@ -183,7 +201,8 @@ public class SimulationEngine {
     }
 
     /**
-     * Stops the simulation gracefully by requesting all agents to stop.
+     * Requests a graceful shutdown of all agent tasks and stops the executor.
+     * Falls back to a forced shutdown if agents do not terminate in time.
      */
     public void stop() {
         if (!running.get()) {
@@ -222,8 +241,10 @@ public class SimulationEngine {
     }
 
     /**
-     * Returns thread-safe simulation statistics.
-     * Creates a consistent snapshot of the current state.
+     * Produces a consistent snapshot of high-level statistics derived from current agent states.
+     * Also updates peak sick metrics when a new maximum is observed.
+     *
+     * @return read-only statistics object
      */
     public SimulationStatistics getStatistics() {
         // Take a snapshot of current state counts
@@ -276,50 +297,87 @@ public class SimulationEngine {
         );
     }
 
+    /**
+     * Pauses the simulation if it is currently running.
+     * This is a cooperative pause; agents check engine state between actions.
+     */
     public void pause() {
         if (paused.compareAndSet(false, true)) {
             logEvent("Simulation paused.");
         }
     }
 
+    /**
+     * Resumes the simulation if it is currently paused.
+     */
     public void resume() {
         if (paused.compareAndSet(true, false)) {
             logEvent("Simulation resumed.");
         }
     }
 
+    /**
+     * @return true if the engine is paused
+     */
     public boolean isPaused() {
         return paused.get();
     }
 
+    /**
+     * @return true if the engine has been started and not yet stopped
+     */
     public boolean isRunning() {
         return running.get();
     }
 
+    /**
+     * Sets the speed multiplier used by agents to scale delays.
+     *
+     * @param multiplier positive value; values greater than 1 speed up the simulation
+     */
     public void setSpeedMultiplier(double multiplier) {
         if (multiplier > 0) {
             this.speedMultiplier = multiplier;
         }
     }
 
+    /**
+     * @return current speed multiplier
+     */
     public double getSpeedMultiplier() {
         return speedMultiplier;
     }
 
+    /**
+     * Forwards a log line to the configured logger, if any.
+     *
+     * @param event message to log
+     */
     public void logEvent(String event) {
         if (logger != null) {
             logger.accept(event);
         }
     }
 
+    /**
+     * Returns a defensive copy of the agent list for thread-safe iteration by callers.
+     *
+     * @return copy of current agents
+     */
     public List<Agent> getAgents() {
         return new ArrayList<>(agents); // Return a copy for thread safety
     }
 
+    /**
+     * @return immutable reference to the configuration used by this engine
+     */
     public Configuration getConfig() {
         return config;
     }
 
+    /**
+     * @return epoch millis when the current run started, or zero if not started
+     */
     public long getSimulationStartTime() {
         return simulationStartTime.get();
     }
