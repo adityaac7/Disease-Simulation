@@ -245,8 +245,6 @@ Exports time‑series CSV with per‑tick counts (time vs. VULNERABLE/EXPOSED/SI
 ---
 
 ## 11) License / Credits
-
 - Icons/colors for states are in `resources/`.
 - Design notes and diagrams live in `docs/`.
 
-*(Replace with your actual license and contributors as needed.)*
