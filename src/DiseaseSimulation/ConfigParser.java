@@ -1,86 +1,178 @@
 package DiseaseSimulation;
+
 import java.io.File;
 import java.io.IOException;
 import java.util.Scanner;
 
 /**
  * A utility class to parse a configuration file and populate a Configuration object.
+ * Now includes proper validation and error reporting.
  */
 public class ConfigParser {
-    public static Configuration parse(File file) throws IOException {
+
+    /**
+     * Parses a configuration file and returns a validated Configuration object.
+     *
+     * @param file The configuration file to parse
+     * @return A validated Configuration object
+     * @throws IOException If the file cannot be read
+     * @throws IllegalArgumentException If the configuration is invalid
+     */
+    public static Configuration parse(File file) throws IOException, IllegalArgumentException {
         Configuration config = new Configuration();
         System.out.println("Parsing configuration from: " + file.getAbsolutePath());
+
         try (Scanner scanner = new Scanner(file)) {
+            int lineNumber = 0;
+
             while (scanner.hasNextLine()) {
+                lineNumber++;
                 String line = scanner.nextLine().trim();
-                if (line.isEmpty() || line.startsWith("#")) continue;
+
+                // Skip empty lines and comments
+                if (line.isEmpty() || line.startsWith("#")) {
+                    continue;
+                }
 
                 String[] parts = line.split("\\s+");
                 if (parts.length < 2) {
-                    System.out.println("WARNING: Ignoring malformed line: " + line);
+                    System.out.println("WARNING: Line " + lineNumber + " - Ignoring malformed line: " + line);
                     continue;
                 }
+
                 String option = parts[0].toLowerCase();
+
                 try {
                     switch (option) {
                         case "dimensions":
-                            config.width = Integer.parseInt(parts[1]);
-                            config.height = Integer.parseInt(parts[2]);
+                            if (parts.length < 3) {
+                                throw new IllegalArgumentException(
+                                        "dimensions requires 2 values: dimensions <width> <height>");
+                            }
+                            config.width = parseInt(parts[1], "width");
+                            config.height = parseInt(parts[2], "height");
                             break;
+
                         case "exposuredistance":
-                            config.exposureDistance = Integer.parseInt(parts[1]);
+                            config.exposureDistance = parseInt(parts[1], "exposureDistance");
                             break;
+
                         case "incubation":
-                            config.incubationPeriod = Integer.parseInt(parts[1]);
+                            config.incubationPeriod = parseInt(parts[1], "incubation");
                             break;
+
                         case "sickness":
-                            config.sicknessTime = Integer.parseInt(parts[1]);
+                            config.sicknessTime = parseInt(parts[1], "sickness");
                             break;
+
                         case "recover":
-                            config.recoveryProbability = Double.parseDouble(parts[1]);
+                            config.recoveryProbability = parseDouble(parts[1], "recover");
                             break;
+
                         case "random":
                             config.placementStrategy = Configuration.PlacementStrategy.RANDOM;
-                            config.agentCount = Integer.parseInt(parts[1]);
+                            config.agentCount = parseInt(parts[1], "agent count");
                             break;
+
                         case "grid":
+                            if (parts.length < 3) {
+                                throw new IllegalArgumentException(
+                                        "grid requires 2 values: grid <rows> <cols>");
+                            }
                             config.placementStrategy = Configuration.PlacementStrategy.GRID;
-                            config.gridRows = Integer.parseInt(parts[1]);
-                            config.gridCols = Integer.parseInt(parts[2]);
+                            config.gridRows = parseInt(parts[1], "grid rows");
+                            config.gridCols = parseInt(parts[2], "grid cols");
                             config.agentCount = config.gridRows * config.gridCols;
                             break;
+
                         case "squaregrid":
                             config.placementStrategy = Configuration.PlacementStrategy.SQUAREGRID;
-                            config.agentCount = Integer.parseInt(parts[1]);
+                            config.agentCount = parseInt(parts[1], "agent count");
                             break;
+
                         case "randomgrid":
+                            if (parts.length < 4) {
+                                throw new IllegalArgumentException(
+                                        "randomgrid requires 3 values: randomgrid <rows> <cols> <count>");
+                            }
                             config.placementStrategy = Configuration.PlacementStrategy.RANDOMGRID;
-                            config.gridRows = Integer.parseInt(parts[1]);
-                            config.gridCols = Integer.parseInt(parts[2]);
-                            config.agentCount = Integer.parseInt(parts[3]);
+                            config.gridRows = parseInt(parts[1], "grid rows");
+                            config.gridCols = parseInt(parts[2], "grid cols");
+                            config.agentCount = parseInt(parts[3], "agent count");
                             break;
+
                         case "initialsick":
-                            config.initialSick = Integer.parseInt(parts[1]);
+                            config.initialSick = parseInt(parts[1], "initialSick");
                             break;
+
                         case "initialimmune":
-                            config.initialImmune = Integer.parseInt(parts[1]);
+                            config.initialImmune = parseInt(parts[1], "initialImmune");
                             break;
+
                         case "move":
+                            if (parts.length < 3) {
+                                throw new IllegalArgumentException(
+                                        "move requires 2 values: move <distance> <delay>");
+                            }
                             config.movementEnabled = true;
-                            config.moveDistance = Integer.parseInt(parts[1]);
-                            config.moveDelay = Integer.parseInt(parts[2]);
+                            config.moveDistance = parseInt(parts[1], "move distance");
+                            config.moveDelay = parseInt(parts[2], "move delay");
                             break;
+
                         default:
-                            System.out.println("WARNING: Ignoring unsupported option: " + parts[0]);
+                            System.out.println("WARNING: Line " + lineNumber +
+                                    " - Ignoring unsupported option: " + parts[0]);
                             break;
                     }
-                } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
-                    System.out.println("WARNING: Ignoring line with invalid format: " + line);
+                } catch (NumberFormatException e) {
+                    String errorMsg = String.format(
+                            "Line %d - Invalid number format for '%s': %s",
+                            lineNumber, option, e.getMessage());
+                    System.err.println("ERROR: " + errorMsg);
+                    throw new IllegalArgumentException(errorMsg, e);
+                } catch (IllegalArgumentException e) {
+                    String errorMsg = String.format(
+                            "Line %d - %s", lineNumber, e.getMessage());
+                    System.err.println("ERROR: " + errorMsg);
+                    throw new IllegalArgumentException(errorMsg, e);
                 }
             }
         }
-        System.out.println("Parsing complete.");
+
+        // Validate the complete configuration
+        try {
+            config.validate();
+        } catch (IllegalArgumentException e) {
+            System.err.println("ERROR: Configuration validation failed: " + e.getMessage());
+            throw e;
+        }
+
+        System.out.println("Parsing complete and validated successfully.");
         System.out.println(config);
         return config;
+    }
+
+    /**
+     * Parses an integer with better error messages
+     */
+    private static int parseInt(String value, String paramName) throws NumberFormatException {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new NumberFormatException(
+                    String.format("'%s' is not a valid integer for parameter '%s'", value, paramName));
+        }
+    }
+
+    /**
+     * Parses a double with better error messages
+     */
+    private static double parseDouble(String value, String paramName) throws NumberFormatException {
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            throw new NumberFormatException(
+                    String.format("'%s' is not a valid number for parameter '%s'", value, paramName));
+        }
     }
 }
