@@ -9,9 +9,9 @@ import javafx.scene.paint.Color;
  */
 public enum State {
     VULNERABLE(Color.DODGERBLUE),
-    EXPOSED(Color.ORANGE), // Adding an 'Exposed' state for a more realistic incubation period
-    SICK(Color.CRIMSON),
+    EXPOSED(Color.ORANGE), //
     IMMUNE(Color.LIMEGREEN),
+    SICK(Color.CRIMSON),
     DEAD(Color.BLACK);
 
     public final Color color;

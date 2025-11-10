@@ -56,8 +56,9 @@ public class Agent implements Runnable {
             performAction();
             if (config.movementEnabled) moveAgent();
 
-            long sleepTime = (long) (config.moveDelay / simulation.getSpeedMultiplier());
-            Thread.sleep(Math.max(1, sleepTime));
+            double preciseSleepTime = config.moveDelay / simulation.getSpeedMultiplier();
+            long sleepTime = (long) Math.max(1.0, preciseSleepTime);
+            Thread.sleep(sleepTime);
         }
         } catch (InterruptedException e) {
         Thread.currentThread().interrupt();

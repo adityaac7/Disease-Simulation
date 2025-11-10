@@ -12,13 +12,12 @@ import javafx.scene.input.MouseEvent;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
-import java.io.PrintWriter;
+import java.io.*;
+
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class SimulationController {
@@ -44,7 +43,9 @@ public class SimulationController {
      * Initializes the controller by linking all JavaFX UI components and setting up event handlers.
      * This method is called once by MainApp.
      */
-    public void setUIComponents(Stage stage, Canvas canvas, Button load, Button run, Button stop, Button pause, Button rerun, Button export, Slider speed, Label speedLbl, TextArea log, TextArea stats, LineChart<Number, Number> chart) {
+    public void setUIComponents(Stage stage, Canvas canvas, Button load, Button run, Button stop, Button pause,
+                                Button rerun, Button export, Slider speed, Label speedLbl, TextArea log,
+                                TextArea stats, LineChart<Number, Number> chart) {
         this.mainStage = stage;
         this.simulationCanvas = canvas;
         this.loadButton = load;
@@ -71,7 +72,8 @@ public class SimulationController {
         pauseButton.setOnAction(e -> onPauseButtonPress());
         rerunButton.setOnAction(e -> onRerunButtonPress());
         exportButton.setOnAction(e -> onExportButtonPress());
-        speedSlider.valueProperty().addListener((obs, o, n) -> onSpeedChanged(n.doubleValue()));
+        speedSlider.valueProperty().addListener((obs, o, n)
+                -> onSpeedChanged(n.doubleValue()));
 
         // Initial state of buttons
         runButton.setDisable(true);
@@ -282,11 +284,16 @@ public class SimulationController {
         agentIcons = new EnumMap<>(State.class); // Use EnumMap for performance with enum keys
         try {
             // The path starts with a "/" which means "from the root of the classpath".
-            agentIcons.put(State.VULNERABLE, new Image(getClass().getResourceAsStream("/vulnerable.png")));
-            agentIcons.put(State.EXPOSED,    new Image(getClass().getResourceAsStream("/exposed.png")));
-            agentIcons.put(State.SICK,       new Image(getClass().getResourceAsStream("/sick.png")));
-            agentIcons.put(State.IMMUNE,     new Image(getClass().getResourceAsStream("/immune.png")));
-            agentIcons.put(State.DEAD,       new Image(getClass().getResourceAsStream("/dead.png")));
+            agentIcons.put(State.VULNERABLE, new Image(Objects.requireNonNull(getClass().
+                    getResourceAsStream("/vulnerable.png"))));
+            agentIcons.put(State.EXPOSED,    new Image(Objects.requireNonNull(getClass().
+                    getResourceAsStream("/exposed.png"))));
+            agentIcons.put(State.SICK,       new Image(Objects.requireNonNull(getClass().
+                    getResourceAsStream("/sick.png"))));
+            agentIcons.put(State.IMMUNE,     new Image(Objects.requireNonNull(getClass().
+                    getResourceAsStream("/immune.png"))));
+            agentIcons.put(State.DEAD,       new Image(Objects.requireNonNull(getClass().
+                    getResourceAsStream("/dead.png"))));
 
             // Check if any image failed to load (returns null)
             if (agentIcons.containsValue(null)) {
@@ -304,6 +311,7 @@ public class SimulationController {
         }
     }
 
+
     private void setupChart() {
         vulnerableSeries = new XYChart.Series<>(); vulnerableSeries.setName("Vulnerable");
         exposedSeries = new XYChart.Series<>(); exposedSeries.setName("Exposed");
@@ -313,6 +321,7 @@ public class SimulationController {
         populationChart.setAnimated(false);
         populationChart.getData().addAll(vulnerableSeries, exposedSeries, sickSeries, immuneSeries, deadSeries);
     }
+
 
     private void clearChart() {
         vulnerableSeries.getData().clear();
@@ -340,9 +349,8 @@ public class SimulationController {
                 counts.get(State.EXPOSED), counts.get(State.SICK), counts.get(State.IMMUNE), counts.get(State.DEAD)));
     }
 
-    public void shutdown() {
+public void shutdown() {
         if (simulationEngine != null) simulationEngine.stop();
     }
-
 }
 
