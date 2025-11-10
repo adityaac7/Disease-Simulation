@@ -95,7 +95,7 @@ public class SimulationController {
         stopButton.setDisable(!simulationRunning);
         pauseButton.setDisable(!simulationRunning);
         rerunButton.setDisable(!simulationLoaded || simulationRunning);
-        exportButton.setDisable(simulationLoaded && !simulationRunning); // Can export when loaded but not running
+        exportButton.setDisable(simulationLoaded || simulationRunning); // Can export when loaded but not running
     }
 
     private void onCanvasClick(MouseEvent event) {
@@ -208,6 +208,7 @@ public class SimulationController {
     }
 
     private void onRerunButtonPress() {
+        animationTimer.stop();
         logTextArea.clear();
         statsTextArea.clear();
         clearChart();
@@ -215,7 +216,10 @@ public class SimulationController {
 
         if (simulationEngine != null) {
             simulationEngine.initialize();
-            onRunButtonPress();
+            Platform.runLater(() -> {
+                draw();
+                onRunButtonPress();  // Start fresh
+            });
         }
     }
 

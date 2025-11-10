@@ -65,10 +65,8 @@ public class Agent implements Runnable {
         this.simulation = simulation;
         this.config = simulation.getConfig();
 
-        long startTime = simulation.getSimulationStartTime();
         this.stateSnapshot = new AtomicReference<>(
-                new StateSnapshot(initialState, -1,
-                        initialState == State.SICK ? startTime : -1, -1, -1)
+                new StateSnapshot(initialState, -1, -1, -1, -1)
         );
     }
 
@@ -76,10 +74,7 @@ public class Agent implements Runnable {
         long startTime = simulation.getSimulationStartTime();
         stateSnapshot.set(new StateSnapshot(
                 state,
-                -1,
-                state == State.SICK ? startTime : -1,
-                -1,
-                -1
+                -1, -1, -1, -1
         ));
     }
 
@@ -93,6 +88,14 @@ public class Agent implements Runnable {
     @Override
     public void run() {
         try {
+            StateSnapshot current = stateSnapshot.get();
+            if (current.state == State.SICK && current.timeBecameSick == -1) {
+                long startTime = System.currentTimeMillis();
+                stateSnapshot.set(new StateSnapshot(
+                        State.SICK, -1, startTime, -1, -1
+                ));
+            }
+
             while (!shouldStop && getCurrentState() != State.DEAD && !Thread.currentThread().isInterrupted()) {
                 // Wait if paused
                 while (simulation.isPaused() && !shouldStop) {
@@ -121,7 +124,6 @@ public class Agent implements Runnable {
                 if (sleepTime > 0) {
                     Thread.sleep(sleepTime);
                 } else {
-                    // Yield to prevent CPU spinning at very high speeds
                     Thread.yield();
                 }
             }
@@ -217,22 +219,22 @@ public class Agent implements Runnable {
         double newX = x + dx;
         double newY = y + dy;
 
-        // Reflect at boundaries instead of clamping to prevent clustering
-        if (newX < 0) {
-            newX = -newX;
-        } else if (newX > config.width) {
-            newX = 2 * config.width - newX;
+        while (newX < 0) {
+            newX += config.width;
+        }
+        while (newX > config.width) {
+            newX -= config.width;
         }
 
-        if (newY < 0) {
-            newY = -newY;
-        } else if (newY > config.height) {
-            newY = 2 * config.height - newY;
+        while (newY < 0) {
+            newY += config.height;
+        }
+        while (newY > config.height) {
+            newY -= config.height;
         }
 
-        // Final clamp in case reflection still goes out of bounds
-        x = Math.max(0, Math.min(config.width, newX));
-        y = Math.max(0, Math.min(config.height, newY));
+        x = newX;
+        y = newY;
     }
 
     public void sendMessage(Message message) {
@@ -284,5 +286,10 @@ public class Agent implements Runnable {
         }
 
         return info.toString();
+    }
+    public void reset() {
+        shouldStop = false;
+        messageQueue.clear();
+        infectedAgentIds.clear();
     }
 }

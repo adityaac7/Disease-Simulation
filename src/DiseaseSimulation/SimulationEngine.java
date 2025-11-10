@@ -43,6 +43,15 @@ public class SimulationEngine {
     public void initialize() {
         logEvent("Initializing simulation...");
 
+        if (running.get()) {
+            logEvent("Stopping previous simulation before reinitializing...");
+            stop();
+        }
+
+        for (Agent agent : agents) {
+            agent.reset();
+        }
+
         // Clear previous simulation state
         agents.clear();
         peakSickCount.set(0);
@@ -148,19 +157,28 @@ public class SimulationEngine {
         logEvent("Starting simulation...");
         simulationStartTime.set(System.currentTimeMillis());
         paused.set(false);
-        running.set(true);
+
+        // Create new executor only if previous one is null or terminated
+        if (agentExecutor != null && !agentExecutor.isTerminated()) {
+            logEvent("Warning: Previous executor still active. Forcing shutdown...");
+            agentExecutor.shutdownNow();
+            try {
+                agentExecutor.awaitTermination(2, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
 
         // Use virtual threads for better performance with many agents
         agentExecutor = Executors.newVirtualThreadPerTaskExecutor();
+
+        //Set running flag AFTER executor is created but BEFORE submitting tasks
+        running.set(true);
 
         // Submit all agents to the executor
         for (Agent agent : agents) {
             agentExecutor.submit(agent);
         }
-
-        // Don't accept new tasks
-        agentExecutor.shutdown();
-
         logEvent("Simulation started with " + agents.size() + " agents.");
     }
 
@@ -181,6 +199,7 @@ public class SimulationEngine {
         }
 
         if (agentExecutor != null) {
+            agentExecutor.shutdown();
             try {
                 // Wait for agents to finish gracefully
                 if (!agentExecutor.awaitTermination(3, TimeUnit.SECONDS)) {

@@ -18,7 +18,7 @@ import javafx.util.Duration;
 public class MainApp extends Application {
     @Override
     public void start(Stage primaryStage) {
-        primaryStage.setTitle("Disease Simulator - Ultimate Responsive Layout");
+        primaryStage.setTitle("Disease Simulator ");
 
         SimulationController controller = new SimulationController();
 
