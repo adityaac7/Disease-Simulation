@@ -120,7 +120,7 @@ Here are the options you can set:
 | `move` | `move 2 80` | Enable movement: distance 2, delay 80ms |
 
 **Example config file:**
-```
+```text
 # 100 random agents, 3 start sick
 random 100
 initialsick 3
@@ -137,7 +137,7 @@ The parser will validate everything and give you clear error messages if somethi
 
 ## Project Structure
 
-```
+```text
 project-4-disease-simulation-f25-p4-group-16/
 ├─ DiseaseSimulation.jar       # The runnable JAR file
 ├─ README.md                   # This file
