@@ -1,250 +1,250 @@
-# Disease Simulation — README (Jar-first)
+# Disease Simulation Project
 
-> **JavaFX multi‑threaded agent‑based epidemic simulator**  
-> Ships with a runnable **JAR** at the project root. Double‑click to launch.
+A JavaFX-based multi-threaded epidemic simulator that models disease spread through a population of moving agents. Just double-click the JAR file to run it!
 
 ---
 
-## 1) TL;DR (Run it via JAR)
+## Quick Start
 
-1) Make sure **Java 17+** is installed (JRE or JDK).  
-2) **Double‑click** the jar in the project root (e.g., `DiseaseSimulation.jar`).  
-   - If double‑click does nothing, open a terminal in the project folder and run:
+Make sure you have **Java 17 or newer** installed, then double-click `DiseaseSimulation.jar` in the project root.
+
+If double-clicking doesn't work:
+- **Windows**: Right-click the JAR → Open with → Java(TM) Platform SE binary
+- **macOS**: Right-click → Open → Open (if Gatekeeper blocks it)
+- **Linux**: Run `java -jar DiseaseSimulation.jar` from terminal, or set your file manager to open JARs with Java
+
+You can also run it from the command line:
      ```bash
-     java -jar "DiseaseSimulation.jar"
-     ```
-   - On Windows: right‑click → **Open with** → **Java(TM) Platform SE binary**.  
-   - On macOS: if Gatekeeper warns you, right‑click the JAR → **Open** → **Open**.
-
-> The packaged JAR is a “fat/uber” build that includes JavaFX. If you intentionally built a thin JAR, see §9 for JavaFX module options.
-
----
-
-## 2) Linux quick start (tested on Ubuntu, Fedora, Arch)
-
-### 2.1 Check Java
-```bash
-java -version
-```
-Expected: `17.x` or newer. If missing/older, install Java:
-
-- **Ubuntu/Debian**
-  ```bash
-  sudo apt update
-  sudo apt install openjdk-17-jre
-  ```
-
-- **Fedora/RHEL**
-  ```bash
-  sudo dnf install java-17-openjdk
-  ```
-
-- **Arch/Manjaro**
-  ```bash
-  sudo pacman -S jre17-openjdk
-  ```
-
-> JDKs (developer kits) also work: `openjdk-17-jdk` / `java-17-openjdk-devel` / `jdk17-openjdk`.
-
-### 2.2 Run the app
-From the project root:
-```bash
 java -jar DiseaseSimulation.jar
 ```
-or double‑click the JAR in your file manager:
-- **GNOME Files (Nautilus):** Right‑click → **Open With Other Application…** → choose **OpenJDK Java Runtime** (or **Java**).  
-- **KDE Dolphin:** Double‑click should run if file associations are set; otherwise right‑click → **Open With** → **Java**.
-- **XFCE Thunar / Cinnamon Nemo:** Similar—choose **Open With** → **OpenJDK Java Runtime**.
-
-> The executable bit is **not** required for `.jar` files. If your desktop prompts to “Display” vs “Run”, pick **Run** (or configure “Executable Text Files: Ask every time / Run”).
-
-### 2.3 Common Linux issues
-- **Double‑click opens archive manager instead of running** → Set default “Open With” to **Java Runtime** rather than Archive Manager.  
-- **`java: command not found`** → Install Java 17+ (see above).  
-- **HiDPI scaling on Wayland/X11** → Launch with a scaling flag if needed:  
-  ```bash
-  GDK_SCALE=2 java -jar DiseaseSimulation.jar
-  ```
-- **OpenJFX missing (only if using a thin JAR)** → Use §9 to run with `--module-path` and `--add-modules` pointing to your JavaFX SDK.
 
 ---
 
-## 3) What this app does
+## What This Does
 
-Simulates disease spread in a 2D world of moving agents. Each agent is always in one state:  
-**VULNERABLE → EXPOSED → SICK →** (recovers to **IMMUNE**) **or** (dies → **DEAD**).
+This simulator shows how a disease spreads through a population. Agents move around a 2D world and can be in different states:
+- **VULNERABLE** (blue) - healthy, can get infected
+- **EXPOSED** (orange) - infected but not showing symptoms yet
+- **SICK** (red) - showing symptoms and can spread the disease
+- **IMMUNE** (green) - recovered and can't get infected again
+- **DEAD** (black) - died from the disease
 
-The JavaFX GUI provides:
-- a canvas rendering agents in color by state,
-- controls to **Load Config**, **Run**, **Pause/Resume**, **Stop**, **Re‑run**, and **Export CSV**,
-- a line chart plotting counts by state over time.
+The simulation runs in real-time with a visual canvas showing all the agents, plus charts and statistics tracking what's happening.
 
 ---
 
-## 4) Repository layout (key pieces)
+## Features We Implemented
 
+### Core Requirements
+- Multi-threaded agent-based simulation with configurable population
+- Agent movement with customizable speed and delay
+- Disease state transitions (Vulnerable → Exposed → Sick → Immune/Dead)
+- Configurable parameters: exposure distance, incubation period, sickness duration, recovery probability
+- Multiple agent placement strategies (random, grid, square grid, random grid)
+- Configuration file parser with validation
+- JavaFX GUI with canvas rendering
+- Pause, resume, stop, and re-run controls
+- Speed multiplier slider
+
+### Additional Features
+
+**1. Real-time Statistics Panel**
+- Shows current population counts for each state
+- Tracks total infections, deaths, and recoveries
+- Displays infection rate, case fatality rate, and recovery rate as percentages
+- Shows peak sick count and when it occurred
+- Updates automatically during the simulation
+
+**2. Time-Series Plots**
+- Live line chart showing how the population in each state changes over time
+- Five colored lines (one for each state) that update as the simulation runs
+- Chart automatically manages memory by trimming old data points
+- Can see the disease spread pattern visually over time
+
+**3. Event Log**
+- Text area that logs important events as they happen
+- Logs when agents get exposed, become sick, recover, or die
+- Logs simulation lifecycle events (start, stop, pause, resume)
+- Helps track what's happening in the simulation in real-time
+
+**4. Immunity System**
+- Agents that recover from sickness become immune
+- Immune agents cannot be infected again (they stay in IMMUNE state)
+- You can set initial immune agents in the config file
+- Immunity is permanent for the duration of the simulation
+
+**5. CSV Export**
+- Export all the time-series data to a CSV file
+- Includes timestamps and counts for each state
+- Useful for analyzing the simulation data later
+
+**6. Agent Details on Click**
+- Click any agent on the canvas to see detailed information about it
+- Shows the agent's ID, current state, position, and other stats
+
+---
+
+## How to Use
+
+1. Launch the app (double-click the JAR or run from terminal)
+2. Click **Load Config** and pick a config file (there are examples in `example_config/`)
+3. Click **Run** to start the simulation
+4. Watch the agents move around and the disease spread
+5. Use **Pause/Resume** to pause the simulation, **Stop** to end it, or **Re-run** to start over with the same config
+6. Adjust the **Speed** slider to make it run faster or slower
+7. Check the **Statistics** panel on the right to see real-time metrics
+8. Watch the **Event Log** to see what's happening
+9. Click **Export CSV** to save the data when the simulation is stopped
+
+---
+
+## Configuration Files
+
+Config files are plain text, one option per line. You can use `#` for comments and blank lines are ignored.
+
+Here are the options you can set:
+
+| Option | Example | What it does |
+|--------|---------|--------------|
+| `dimensions` | `dimensions 800 600` | Sets the world size (width and height) |
+| `exposuredistance` | `exposuredistance 25` | How close agents need to be to spread disease |
+| `incubation` | `incubation 5` | How many ticks before EXPOSED becomes SICK |
+| `sickness` | `sickness 10` | How long an agent stays SICK |
+| `recover` | `recover 0.85` | Probability of recovery (0.0 to 1.0) |
+| `initialsick` | `initialsick 3` | How many agents start sick |
+| `initialimmune` | `initialimmune 7` | How many agents start immune |
+| `random` | `random 100` | Place 100 agents randomly |
+| `grid` | `grid 15 10` | Full grid with 15 rows and 10 columns |
+| `randomgrid` | `randomgrid 15 10 80` | Random 80 cells from a 15x10 grid |
+| `squaregrid` | `squaregrid 142` | Compact square grid with 142 agents |
+| `move` | `move 2 80` | Enable movement: distance 2, delay 80ms |
+
+**Example config file:**
 ```
-project-4-disease-simulation-f25-p4-group-16/
-├─ DiseaseSimulation.jar       # runnable jar
-├─ README.md
-├─ src/
-│  └─ DiseaseSimulation/
-│     ├─ Agent.java
-│     ├─ ConfigParser.java
-│     ├─ Configuration.java
-│     ├─ ExposureMessage.java
-│     ├─ MainApp.java
-│     ├─ Message.java
-│     ├─ SimulationController.java
-│     ├─ SimulationEngine.java
-│     ├─ SimulationStatistics.java
-│     └─ State.java
-├─ resources/
-│  ├─ vulnerable.png
-│  ├─ exposed.png
-│  ├─ sick.png
-│  ├─ immune.png
-│  └─ dead.png
-├─ example_config/
-│  ├─ test1.txt
-│  ├─ test2.txt
-│  ├─ test3.txt
-│  └─ test4.txt
-└─ docs/
-   ├─ obj_design_disease-simulation.pdf (and .docx)
-   └─ Screenshot 2025-10-27 190040.png
-```
-
----
-
-## 5) How to use the app
-
-1. **Launch** the JAR (see §1 or §2).  
-2. Click **Load Config** and choose a file from `example_config/` (or your own).  
-3. Click **Run** to start.  
-4. **Pause / Resume** to toggle, **Stop** to end, **Re‑run** to start fresh with the same config.  
-5. **Speed** slider controls tick pacing.  
-6. **Export CSV** writes the time‑series data (counts by state).
-
-**State colors** (from `State.java`):
-- VULNERABLE — blue
-- EXPOSED — orange
-- SICK — crimson
-- IMMUNE — lime green
-- DEAD — black
-
----
-
-## 6) Configuration file format
-
-Plain‑text, one option per line. Blank lines and `#` comments are ignored. Unknown options are skipped with a warning. The parser calls **`Configuration.validate()`** after reading all options; invalid inputs produce clear error messages.
-
-**Supported options (spelling matters):**
-
-| Option            | Syntax / Example                                      | Meaning |
-|-------------------|--------------------------------------------------------|---------|
-| `dimensions`      | `dimensions 800 600`                                   | World `width height` (positive, sensible upper bound). |
-| `exposuredistance`| `exposuredistance 25`                                  | Euclidean exposure radius (≥ 0, ≤ min(width,height)). |
-| `incubation`      | `incubation 5`                                         | Ticks until `EXPOSED → SICK` (≥ 0). |
-| `sickness`        | `sickness 10`                                          | Ticks an agent remains `SICK` (> 0). |
-| `recover`         | `recover 0.85`                                         | Probability that `SICK → IMMUNE` instead of `DEAD` (0..1). |
-| `initialsick`     | `initialsick 3`                                        | Initial number of sick agents (≥ 0). |
-| `initialimmune`   | `initialimmune 7`                                      | Initial number of immune agents (≥ 0). |
-| `random`          | `random 100`                                           | Place **100** agents uniformly at random. |
-| `grid`            | `grid 15 10`                                           | Full grid with **rows × cols** agents. |
-| `randomgrid`      | `randomgrid 15 10 80`                                  | Sample **count** cells from a `rows × cols` grid. |
-| `squaregrid`      | `squaregrid 142`                                       | Compact square grid with **142** agents. |
-| `move`            | `move 2 80`                                            | Enable movement: `distance` (units/step), `delay` (ms between moves). |
-
-**Validation highlights:**
-- `width, height` > 0; `exposureDistance` within world size.
-- `incubation ≥ 0`, `sickness > 0`, `recover ∈ [0,1]`.
-- `initialsick + initialimmune ≤ agentCount`.
-- For grid‑based placement: rows/cols > 0; for `randomgrid`, `count ≤ rows*cols`.
-- If `move` set: `moveDistance > 0`, `moveDelay ≥ 0`.
-
-**Examples** (see `example_config/`):
-```text
-# 100 agents at random, 3 initially sick
+# 100 random agents, 3 start sick
 random 100
 initialsick 3
 exposuredistance 25
+incubation 5
 sickness 10
 recover 0.9
 move 2 80
 ```
 
-```text
-# 15 x 10 grid, with 80 random cells populated
-randomgrid 15 10 80
-dimensions 800 600
-incubation 5
-sickness 10
-initialimmune 5
-recover 0.8
+The parser will validate everything and give you clear error messages if something's wrong.
+
+---
+
+## Project Structure
+
+```
+project-4-disease-simulation-f25-p4-group-16/
+├─ DiseaseSimulation.jar       # The runnable JAR file
+├─ README.md                   # This file
+├─ src/
+│  └─ DiseaseSimulation/
+│     ├─ Agent.java            # Individual agent logic and state management
+│     ├─ ConfigParser.java     # Reads and parses config files
+│     ├─ Configuration.java    # Holds all simulation parameters
+│     ├─ ExposureMessage.java # Message type for agent communication
+│     ├─ MainApp.java          # JavaFX application entry point
+│     ├─ Message.java          # Base message class
+│     ├─ SimulationController.java # Handles UI and coordinates everything
+│     ├─ SimulationEngine.java    # Core simulation logic
+│     ├─ SimulationStatistics.java # Statistics calculations
+│     └─ State.java            # Agent state enum
+├─ resources/                  # Agent icons for each state
+│  ├─ vulnerable.png
+│  ├─ exposed.png
+│  ├─ sick.png
+│  ├─ immune.png
+│  └─ dead.png
+├─ example_config/             # Example configuration files
+│  ├─ test1.txt
+│  ├─ test2.txt
+│  ├─ test3.txt
+│  └─ test4.txt
+└─ docs/                       # Design documents
+   └─ obj_design_disease-simulation.pdf
 ```
 
-```text
-# Square grid with 142 agents
-squaregrid 142
-exposuredistance 20
-incubation 5
-sickness 10
-recover 0.85
+---
+
+## Technical Details
+
+The simulation uses a multi-threaded architecture where each agent runs in its own thread. Agents communicate through message passing, and the engine coordinates everything using thread-safe collections and atomic variables.
+
+Key classes:
+- `SimulationEngine` - Creates agents, manages the thread pool, tracks statistics
+- `Agent` - Each agent is a Runnable that moves, checks for nearby sick agents, and transitions between states
+- `SimulationController` - Handles all the JavaFX UI updates, drawing, chart updates, and user interactions
+- `Configuration` - Stores all the parameters and validates them
+- `SimulationStatistics` - Calculates and provides statistics snapshots
+
+The GUI updates the canvas, chart, and statistics panel at different rates to keep things smooth. The chart updates about 4 times per second, and statistics update about 2 times per second.
+
+---
+
+## Building from Source (Optional)
+
+If you want to compile it yourself, you'll need:
+- JDK 17 or newer
+- JavaFX 17 or newer
+
+Set `JAVAFX_HOME` to your JavaFX installation, then:
+
+**Compile:**
+```bash
+javac --release 17 --module-path "$JAVAFX_HOME/lib" --add-modules javafx.controls,javafx.graphics,javafx.fxml -d out $(find src -name "*.java")
 ```
 
----
+**Run:**
+```bash
+java --module-path "$JAVAFX_HOME/lib" --add-modules javafx.controls,javafx.graphics,javafx.fxml -cp out DiseaseSimulation.MainApp
+```
 
-## 7) Internals (for contributors)
-
-**Key classes:**
-- `Configuration` — parameters and `validate()` invariants.  
-  Fields include: `width, height, exposureDistance, incubationPeriod, sicknessTime, recoveryProbability, agentCount, gridRows, gridCols, initialSick, initialImmune, movementEnabled, moveDistance, moveDelay`, and enum `PlacementStrategy { GRID, SQUAREGRID, RANDOM, RANDOMGRID }`.
-- `ConfigParser` — reads options (above), builds `Configuration`, then calls `validate()`.
-- `Agent` — `Runnable` with a mailbox; moves, senses neighbors, triggers exposure; handles tick‑based state transitions.
-- `SimulationEngine` — builds population, seeds initial states, manages the executor, tick pacing and speed multiplier; pause/resume/stop; computes `SimulationStatistics` (peak sick, totals, etc.).
-- `SimulationController` — JavaFX bridge: canvas drawing, line‑chart updates, CSV export, wiring of controls.
-- `MainApp` — JavaFX `Application` that constructs the scene and shows the stage.
-- `Message` / `ExposureMessage` — mailbox types.
-- `State` — enum mapping each state to a specific JavaFX color.
+On Windows, replace `$(find src -name "*.java")` with `dir /s /b src\*.java`.
 
 ---
 
-## 8) Data export
+## Troubleshooting
 
-Exports time‑series CSV with per‑tick counts (time vs. VULNERABLE/EXPOSED/SICK/IMMUNE/DEAD). Columns may include derivatives like new infections/recoveries/deaths depending on chart wiring.
-
----
-
-## 9) (Optional) Running from source instead of the JAR
-
-> **Skip this if the JAR runs fine.** Only needed for local dev or thin‑JAR builds.
-
-- Requires **JDK 17+** and **JavaFX 17+**.
-- Compile:
-  ```bash
-  javac --release 17     --module-path "$JAVAFX_HOME/lib" --add-modules javafx.controls,javafx.graphics,javafx.fxml     -d out $(find src -name "*.java")
-  ```
-- Run:
-  ```bash
-  java     --module-path "$JAVAFX_HOME/lib" --add-modules javafx.controls,javafx.graphics,javafx.fxml     -cp out DiseaseSimulation.MainApp
-  ```
-- On Windows CMD, replace the `find` with: `dir /s /b src\*.java`.
+- **JAR won't open**: Make sure Java 17+ is installed. Run `java -version` to check.
+- **App is slow or stuttering**: Try reducing the number of agents, increasing the move delay, or lowering the speed multiplier.
+- **Config file errors**: The parser will tell you which line has the problem. Check the format in section above.
+- **Linux opens JAR in archive manager**: Change the default "Open With" action to Java Runtime instead of Archive Manager.
 
 ---
 
-## 10) Troubleshooting
+## Contributions
 
-- **Double‑click does nothing (any OS):** run `java -jar "DiseaseSimulation.jar"` to see console errors.  
-- **“Java not found” or app won’t open:** install Java 17+.  
-- **macOS Gatekeeper blocks app:** right‑click the JAR → **Open** → **Open**.  
-- **Linux opens archive manager:** change default “Open With” to Java runtime (see §2.2).  
-- **Hang or stutter:** lower agent count, increase `moveDelay`, or reduce speed multiplier.  
-- **Validation error on config:** fix the offending line per §6; parser reports the option and line.
+This project was built by our team for a course assignment. Here's who worked on what:
+
+**Sushant Bogati**
+- Built the JavaFX GUI application (MainApp) that sets up the canvas, controls, charts, and panels
+- Implemented the SimulationController class with all UI interactions, drawing, and event handling
+- Created the SimulationStatistics class and integrated real-time statistics updates
+- Developed the time-series chart visualization and CSV export functionality
+- Added the event logging system that tracks agent state changes
+- Implemented agent icon loading and rendering from the resources folder
+- Fixed bugs related to run/rerun button functionality and agent initialization
+- Added configuration validation methods
+- Worked on the Agent class run method and SimulationEngine comments
+
+**Aditya Chauhan**
+- Implemented the core Agent class with movement, state transitions, and disease spread mechanics
+- Created the ConfigParser class that reads and parses configuration files
+- Developed the Configuration class and its validation logic
+- Built the ExposureMessage and Message classes for agent communication
+- Set up the multi-threading architecture and agent execution
+- Cleaned up code, removed warnings, and added comprehensive Javadoc comments
+- Created the object design documentation
+- Built and packaged the final JAR file
 
 ---
 
-## 11) License / Credits
-- Icons/colors for states are in `resources/`.
-- Design notes and diagrams live in `docs/`.
+## Credits
 
+- Agent state icons are in the `resources/` folder
+- Design documents and diagrams are in `docs/`
+- Built with JavaFX for the GUI
